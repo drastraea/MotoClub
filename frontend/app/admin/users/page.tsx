@@ -30,6 +30,7 @@ import { DashHeader } from "@/components/dashboard/DashHeader";
 import { EmptyState, ListSkeleton } from "@/components/dashboard/EmptyState";
 import { Panel, PanelList } from "@/components/dashboard/Panel";
 import { StatusBadge } from "@/components/dashboard/StatusBadge";
+import { MembershipDialog, type MembershipTarget } from "@/components/shared/MembershipDialog";
 import { api, type MemberRow } from "@/lib/api";
 import { useApiData } from "@/hooks/useApiData";
 import { usePendingCount } from "@/hooks/usePendingCount";
@@ -62,6 +63,7 @@ export default function AdminUsersPage() {
   const [filter, setFilter] = useState<FilterKey>("all");
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: "registration_date", dir: -1 });
   const [sheet, setSheet] = useState<MemberRow | null>(null);
+  const [renewing, setRenewing] = useState<MembershipTarget | null>(null);
   const pending = usePendingCount();
   const { data: users, loading, error, reload } = useApiData(
     useCallback(() => api.getMembers(), []),
@@ -115,18 +117,12 @@ export default function AdminUsersPage() {
     }
   };
 
-  const extendUser = async (id: string) => {
-    try {
-      await api.extendMembership(id);
-      toast.success("Membership extended by 3 years");
-      setSheet(null);
-      await reload();
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Extend failed");
-    }
+  const editMembership = (u: MemberRow) => {
+    setSheet(null);
+    setRenewing({ id: u.id, name: u.email, expiry: u.membership_expires_at });
   };
 
-  const actions = { onRole: updateRole, onRemove: removeUser, onExtend: extendUser };
+  const actions = { onRole: updateRole, onRemove: removeUser, onMembership: editMembership };
 
   return (
     <div className="flex flex-col gap-5">
@@ -240,6 +236,8 @@ export default function AdminUsersPage() {
         </>
       )}
 
+      <MembershipDialog member={renewing} onClose={() => setRenewing(null)} onSaved={reload} />
+
       <Dialog open={sheet !== null} onOpenChange={(o) => !o && setSheet(null)}>
         <DialogContent
           showCloseButton={false}
@@ -277,7 +275,7 @@ function SortHead({
 type Actions = {
   onRole: (id: string, role: "ADMIN" | "MEMBER") => void;
   onRemove: (id: string, email: string) => void;
-  onExtend: (id: string) => void;
+  onMembership: (user: MemberRow) => void;
 };
 
 function roleOf(user: MemberRow) {
@@ -285,7 +283,7 @@ function roleOf(user: MemberRow) {
 }
 const canExtend = (u: MemberRow) => u.status === "APPROVED" || u.status === "EXPIRED";
 
-function TableRow({ user, onRole, onRemove, onExtend }: { user: MemberRow } & Actions) {
+function TableRow({ user, onRole, onRemove, onMembership }: { user: MemberRow } & Actions) {
   const role = roleOf(user);
   return (
     <tr>
@@ -321,9 +319,9 @@ function TableRow({ user, onRole, onRemove, onExtend }: { user: MemberRow } & Ac
             <Button
               size="icon-sm"
               variant="outline"
-              aria-label="Extend membership by 3 years"
-              title="Extend membership (+3 years)"
-              onClick={() => onExtend(user.id)}
+              aria-label="Edit membership"
+              title="Edit membership"
+              onClick={() => onMembership(user)}
             >
               <CalendarPlus className="size-4" />
             </Button>
@@ -341,7 +339,7 @@ function TableRow({ user, onRole, onRemove, onExtend }: { user: MemberRow } & Ac
   );
 }
 
-function SheetBody({ user, onRole, onRemove, onExtend }: { user: MemberRow } & Actions) {
+function SheetBody({ user, onRole, onRemove, onMembership }: { user: MemberRow } & Actions) {
   const role = roleOf(user);
   const item = "flex h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-medium transition-colors hover:bg-muted active:bg-muted";
   return (
@@ -357,9 +355,9 @@ function SheetBody({ user, onRole, onRemove, onExtend }: { user: MemberRow } & A
         View profile
       </Link>
       {canExtend(user) && (
-        <button type="button" className={item} onClick={() => onExtend(user.id)}>
+        <button type="button" className={item} onClick={() => onMembership(user)}>
           <CalendarPlus className="size-5 text-muted-foreground" />
-          Extend +3 years
+          Edit membership
         </button>
       )}
       {role && (

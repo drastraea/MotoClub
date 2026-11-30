@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DashHeader } from "@/components/dashboard/DashHeader";
 import { QrScanner } from "@/components/dashboard/QrScanner";
+import { MembershipDialog, type MembershipTarget } from "@/components/shared/MembershipDialog";
 import { api, type Profile } from "@/lib/api";
 import { daysUntil, formatDate, initials } from "@/lib/dash-utils";
 import { parseMemberId } from "@/lib/member-qr";
@@ -44,7 +45,7 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
 export default function AdminScanPage() {
   const [result, setResult] = useState<Result | null>(null);
   const [manual, setManual] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [renewing, setRenewing] = useState<MembershipTarget | null>(null);
   const lastRef = useRef<{ text: string; at: number } | null>(null);
 
   const lookup = useCallback(async (id: string) => {
@@ -97,19 +98,6 @@ export default function AdminScanPage() {
     void lookup(id);
   };
 
-  const extend = async (id: string) => {
-    setBusy(true);
-    try {
-      await api.extendMembership(id);
-      toast.success("Membership extended by 3 years");
-      await lookup(id);
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Extend failed");
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const showing = result !== null;
 
   return (
@@ -154,11 +142,22 @@ export default function AdminScanPage() {
         <ResultCard
           id={result.id}
           profile={result.profile}
-          busy={busy}
-          onExtend={() => extend(result.id)}
+          onRenew={() =>
+            setRenewing({
+              id: result.id,
+              name: result.profile.name,
+              expiry: result.profile.membershipExpiresAt,
+            })
+          }
           onNext={reset}
         />
       )}
+
+      <MembershipDialog
+        member={renewing}
+        onClose={() => setRenewing(null)}
+        onSaved={() => renewing && lookup(renewing.id)}
+      />
     </div>
   );
 }
@@ -166,21 +165,18 @@ export default function AdminScanPage() {
 function ResultCard({
   id,
   profile: p,
-  busy,
-  onExtend,
+  onRenew,
   onNext,
 }: {
   id: string;
   profile: Profile;
-  busy: boolean;
-  onExtend: () => void;
+  onRenew: () => void;
   onNext: () => void;
 }) {
   const v = verdict(p);
   const Icon = v.icon;
   const expiry = p.membershipExpiresAt;
   const days = expiry ? daysUntil(expiry) : null;
-  const canExtend = p.status === "APPROVED" || p.status === "EXPIRED";
   const bike = [p.motorbikeBrand, p.motorbikeType].filter(Boolean).join(" ");
 
   return (
@@ -230,10 +226,10 @@ function ResultCard({
           Scan next
         </Button>
       </div>
-      {canExtend && p.status === "EXPIRED" && (
-        <Button variant="outline" className="h-11" disabled={busy} onClick={onExtend}>
+      {p.status === "EXPIRED" && (
+        <Button variant="outline" className="h-11" onClick={onRenew}>
           <CalendarPlus className="size-4" />
-          Renew +3 years
+          Renew membership
         </Button>
       )}
     </div>

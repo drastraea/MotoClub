@@ -7,6 +7,7 @@ import { ArrowLeft, Check, X, CalendarPlus } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { MembershipDialog, type MembershipTarget } from "@/components/shared/MembershipDialog";
 import { ProfileDetails } from "@/components/shared/ProfileDetails";
 import { api } from "@/lib/api";
 import { useApiData } from "@/hooks/useApiData";
@@ -21,6 +22,7 @@ export default function MemberDetailPage() {
   const from = useSearchParams().get("from");
   const backHref = from === "applications" ? "/admin/members" : "/admin/users";
   const [busy, setBusy] = useState(false);
+  const [renewing, setRenewing] = useState<MembershipTarget | null>(null);
 
   const { data: profile, loading, error, reload } = useApiData(
     useCallback(() => api.getProfile(id), [id]),
@@ -36,19 +38,6 @@ export default function MemberDetailPage() {
       router.push("/admin/members");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Action failed");
-      setBusy(false);
-    }
-  };
-
-  const extend = async () => {
-    setBusy(true);
-    try {
-      await api.extendMembership(id);
-      toast.success("Membership extended by 3 years");
-      await reload();
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Extend failed");
-    } finally {
       setBusy(false);
     }
   };
@@ -71,7 +60,7 @@ export default function MemberDetailPage() {
         )}
       </div>
 
-      {loading && <p className="mt-8 text-sm text-muted-foreground">Loading…</p>}
+      {loading && !profile && <p className="mt-8 text-sm text-muted-foreground">Loading…</p>}
       {error && <p className="mt-8 text-sm text-destructive">{error}</p>}
 
       {profile && (
@@ -93,14 +82,19 @@ export default function MemberDetailPage() {
 
           {(profile.status === "APPROVED" || profile.status === "EXPIRED") && (
             <div className="mt-8 flex justify-end">
-              <Button variant="outline" disabled={busy} onClick={extend}>
+              <Button
+                variant="outline"
+                onClick={() => setRenewing({ id, name: profile.name, expiry: profile.membershipExpiresAt })}
+              >
                 <CalendarPlus className="size-4" />
-                Extend Membership (+3 years)
+                Edit Membership
               </Button>
             </div>
           )}
         </>
       )}
+
+      <MembershipDialog member={renewing} onClose={() => setRenewing(null)} onSaved={reload} />
     </div>
   );
 }

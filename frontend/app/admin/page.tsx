@@ -24,6 +24,7 @@ import { DashHeader } from "@/components/dashboard/DashHeader";
 import { EmptyState, ListSkeleton } from "@/components/dashboard/EmptyState";
 import { Panel, PanelHeader, PanelList } from "@/components/dashboard/Panel";
 import { StatTile } from "@/components/dashboard/StatTile";
+import { MembershipDialog, type MembershipTarget } from "@/components/shared/MembershipDialog";
 import { api, type MemberRow } from "@/lib/api";
 import { useApiData } from "@/hooks/useApiData";
 import { useAuth } from "@/hooks/useAuth";
@@ -73,6 +74,7 @@ export default function AdminHome() {
   const events = useApiData(useCallback(() => api.getEvents(), []), []);
   const announcements = useApiData(useCallback(() => api.getAnnouncements(), []), []);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [renewing, setRenewing] = useState<MembershipTarget | null>(null);
 
   const pending = registrations.data ?? [];
 
@@ -108,19 +110,6 @@ export default function AdminHome() {
       void refreshPendingCount();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Action failed");
-    } finally {
-      setBusyId(null);
-    }
-  };
-
-  const extend = async (id: string) => {
-    setBusyId(id);
-    try {
-      await api.extendMembership(id);
-      toast.success("Membership extended by 3 years");
-      await members.reload();
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Extend failed");
     } finally {
       setBusyId(null);
     }
@@ -297,11 +286,12 @@ export default function AdminHome() {
                         <Button
                           size="sm"
                           variant="outline"
-                          disabled={busyId === m.id}
-                          onClick={() => extend(m.id)}
+                          onClick={() =>
+                            setRenewing({ id: m.id, name: m.email, expiry: m.membership_expires_at })
+                          }
                         >
                           <CalendarPlus className="size-4" />
-                          Extend +3y
+                          Renew
                         </Button>
                         <Button
                           size="icon-sm"
@@ -440,6 +430,8 @@ export default function AdminHome() {
           </Panel>
         </div>
       </div>
+
+      <MembershipDialog member={renewing} onClose={() => setRenewing(null)} onSaved={members.reload} />
     </div>
   );
 }

@@ -266,8 +266,9 @@ export const api = {
       "/members" + (status ? `?status=${encodeURIComponent(status)}` : "")
     ).then((r) => r.members),
 
-  extendMembership: (id: string) =>
-    apiFetch<void>(`/members/${id}/extend`, { method: "POST" }),
+  /** `expiresOn` is the last valid day, YYYY-MM-DD; it may be in the past. */
+  setMembershipExpiry: (id: string, expiresOn: string) =>
+    apiFetch<void>(`/members/${id}/expiry`, { method: "PUT", body: { expiresOn } }),
 
   updateMemberRole: (id: string, role: "ADMIN" | "MEMBER") =>
     apiFetch<void>(`/members/${id}`, { method: "POST", body: { role } }),

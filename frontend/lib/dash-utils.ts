@@ -73,5 +73,14 @@ export function initials(name: string): string {
     .join("");
 }
 
+/** One membership term from the later of today and the current expiry. */
+export function renewedUntil(expiry: string | null, today = todayISO()): string {
+  const d = parse(expiry && expiry > today ? expiry : today);
+  d.setFullYear(d.getFullYear() + 3);
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  return `${d.getFullYear()}-${mm}-${dd}`;
+}
+
 /** Memberships still count as "due for renewal" this many days before expiry. */
 export const RENEWAL_WINDOW_DAYS = 60;
