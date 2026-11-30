@@ -455,6 +455,54 @@ func (_c *MockMemberServicer_SetExpiry_Call) RunAndReturn(run func(context.Conte
 	return _c
 }
 
+// SetNumber provides a mock function with given fields: ctx, id, number
+func (_m *MockMemberServicer) SetNumber(ctx context.Context, id int64, number int64) error {
+	ret := _m.Called(ctx, id, number)
+
+	if len(ret) == 0 {
+		panic("no return value specified for SetNumber")
+	}
+
+	var r0 error
+	if rf, ok := ret.Get(0).(func(context.Context, int64, int64) error); ok {
+		r0 = rf(ctx, id, number)
+	} else {
+		r0 = ret.Error(0)
+	}
+
+	return r0
+}
+
+// MockMemberServicer_SetNumber_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SetNumber'
+type MockMemberServicer_SetNumber_Call struct {
+	*mock.Call
+}
+
+// SetNumber is a helper method to define mock.On call
+//   - ctx context.Context
+//   - id int64
+//   - number int64
+func (_e *MockMemberServicer_Expecter) SetNumber(ctx interface{}, id interface{}, number interface{}) *MockMemberServicer_SetNumber_Call {
+	return &MockMemberServicer_SetNumber_Call{Call: _e.mock.On("SetNumber", ctx, id, number)}
+}
+
+func (_c *MockMemberServicer_SetNumber_Call) Run(run func(ctx context.Context, id int64, number int64)) *MockMemberServicer_SetNumber_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run(args[0].(context.Context), args[1].(int64), args[2].(int64))
+	})
+	return _c
+}
+
+func (_c *MockMemberServicer_SetNumber_Call) Return(_a0 error) *MockMemberServicer_SetNumber_Call {
+	_c.Call.Return(_a0)
+	return _c
+}
+
+func (_c *MockMemberServicer_SetNumber_Call) RunAndReturn(run func(context.Context, int64, int64) error) *MockMemberServicer_SetNumber_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // SetStatus provides a mock function with given fields: ctx, id, action, remarks
 func (_m *MockMemberServicer) SetStatus(ctx context.Context, id int64, action service.StatusAction, remarks *string) error {
 	ret := _m.Called(ctx, id, action, remarks)

@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"github.com/edberto/motoclub-backend/internal/apperr"
@@ -102,6 +103,15 @@ func (s *MemberService) SetExpiry(ctx context.Context, id int64, day time.Time) 
 	until := day.AddDate(0, 0, 1).Add(-time.Second)
 	_, err = s.members.SetMembershipExpiry(ctx, id, &until)
 	return err
+}
+
+// SetNumber changes the number printed on a member's card.
+func (s *MemberService) SetNumber(ctx context.Context, id, number int64) error {
+	if !domain.ValidMemberNumber(number) {
+		return fmt.Errorf("%w: member number must be 1 to %d and not made only of 4s",
+			apperr.ErrValidation, domain.MaxMemberNumber)
+	}
+	return s.members.UpdateNumber(ctx, id, number)
 }
 
 // SetStatus approves or rejects a registration. Approval promotes the member

@@ -39,6 +39,7 @@ type Querier interface {
 	UpdateAnnouncement(ctx context.Context, arg UpdateAnnouncementParams) (Announcement, error)
 	UpdateEvent(ctx context.Context, arg UpdateEventParams) (Event, error)
 	UpdateGalleryItem(ctx context.Context, arg UpdateGalleryItemParams) (Gallery, error)
+	UpdateMemberNumber(ctx context.Context, arg UpdateMemberNumberParams) (int64, error)
 	UpdateMemberRole(ctx context.Context, arg UpdateMemberRoleParams) (Member, error)
 	UpdateMemberStatus(ctx context.Context, arg UpdateMemberStatusParams) (Member, error)
 	UpdateRiderPhoto(ctx context.Context, arg UpdateRiderPhotoParams) (int64, error)

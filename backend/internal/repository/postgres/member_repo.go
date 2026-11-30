@@ -2,9 +2,14 @@ package postgres
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgconn"
+
 	"github.com/edberto/motoclub-backend/db/sqlc"
+	"github.com/edberto/motoclub-backend/internal/apperr"
 	"github.com/edberto/motoclub-backend/internal/domain"
 	"github.com/edberto/motoclub-backend/internal/repository"
 )
@@ -17,6 +22,7 @@ type MemberRepo struct {
 func toDomainMember(m sqlc.Member) domain.Member {
 	return domain.Member{
 		ID:                          m.ID,
+		MemberNumber:                m.MemberNumber,
 		GoogleSub:                   m.GoogleSub,
 		Email:                       m.Email,
 		Name:                        m.Name,
@@ -189,6 +195,16 @@ func (r *MemberRepo) UpdateRole(ctx context.Context, id int64, role domain.Role)
 // UpdateRiderPhoto replaces the member's rider photo link.
 func (r *MemberRepo) UpdateRiderPhoto(ctx context.Context, id int64, link string) error {
 	return affected(r.q.UpdateRiderPhoto(ctx, sqlc.UpdateRiderPhotoParams{ID: id, RiderPhotoLinkPath: link}))
+}
+
+// UpdateNumber changes a member's card number.
+func (r *MemberRepo) UpdateNumber(ctx context.Context, id, number int64) error {
+	rows, err := r.q.UpdateMemberNumber(ctx, sqlc.UpdateMemberNumberParams{ID: id, MemberNumber: number})
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) && pgErr.Code == "23505" { // unique_violation
+		return fmt.Errorf("%w: member number already in use", apperr.ErrConflict)
+	}
+	return affected(rows, err)
 }
 
 // SoftDelete soft-deletes a member.

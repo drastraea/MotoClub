@@ -68,6 +68,7 @@ type Member struct {
 	PlateNumber                 string
 	RiderPhotoLinkPath          string
 	MembershipExpiresAt         *time.Time
+	MemberNumber                int64
 }
 
 type RevokedToken struct {

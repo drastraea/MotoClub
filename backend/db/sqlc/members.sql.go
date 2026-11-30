@@ -14,7 +14,7 @@ const backfillGoogleSub = `-- name: BackfillGoogleSub :one
 UPDATE members
 SET google_sub = $2
 WHERE id = $1 AND deleted_at IS NULL
-RETURNING id, google_sub, email, name, phone_number, place_of_birth, date_of_birth, address, instagram_username, blood_type, emergency_contact_name, emergency_contact_phone_number, motorbike_name, motorbike_selfie_link_path, role, status, remarks, approved_at, created_at, last_updated_at, deleted_at, motorbike_brand, motorbike_type, plate_number, rider_photo_link_path, membership_expires_at
+RETURNING id, google_sub, email, name, phone_number, place_of_birth, date_of_birth, address, instagram_username, blood_type, emergency_contact_name, emergency_contact_phone_number, motorbike_name, motorbike_selfie_link_path, role, status, remarks, approved_at, created_at, last_updated_at, deleted_at, motorbike_brand, motorbike_type, plate_number, rider_photo_link_path, membership_expires_at, member_number
 `
 
 type BackfillGoogleSubParams struct {
@@ -52,6 +52,7 @@ func (q *Queries) BackfillGoogleSub(ctx context.Context, arg BackfillGoogleSubPa
 		&i.PlateNumber,
 		&i.RiderPhotoLinkPath,
 		&i.MembershipExpiresAt,
+		&i.MemberNumber,
 	)
 	return i, err
 }
@@ -102,7 +103,7 @@ INSERT INTO members (
     $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13,
     $14, $15, $16, $17
 )
-RETURNING id, google_sub, email, name, phone_number, place_of_birth, date_of_birth, address, instagram_username, blood_type, emergency_contact_name, emergency_contact_phone_number, motorbike_name, motorbike_selfie_link_path, role, status, remarks, approved_at, created_at, last_updated_at, deleted_at, motorbike_brand, motorbike_type, plate_number, rider_photo_link_path, membership_expires_at
+RETURNING id, google_sub, email, name, phone_number, place_of_birth, date_of_birth, address, instagram_username, blood_type, emergency_contact_name, emergency_contact_phone_number, motorbike_name, motorbike_selfie_link_path, role, status, remarks, approved_at, created_at, last_updated_at, deleted_at, motorbike_brand, motorbike_type, plate_number, rider_photo_link_path, membership_expires_at, member_number
 `
 
 type CreateMemberParams struct {
@@ -173,12 +174,13 @@ func (q *Queries) CreateMember(ctx context.Context, arg CreateMemberParams) (Mem
 		&i.PlateNumber,
 		&i.RiderPhotoLinkPath,
 		&i.MembershipExpiresAt,
+		&i.MemberNumber,
 	)
 	return i, err
 }
 
 const getMemberByEmail = `-- name: GetMemberByEmail :one
-SELECT id, google_sub, email, name, phone_number, place_of_birth, date_of_birth, address, instagram_username, blood_type, emergency_contact_name, emergency_contact_phone_number, motorbike_name, motorbike_selfie_link_path, role, status, remarks, approved_at, created_at, last_updated_at, deleted_at, motorbike_brand, motorbike_type, plate_number, rider_photo_link_path, membership_expires_at FROM members
+SELECT id, google_sub, email, name, phone_number, place_of_birth, date_of_birth, address, instagram_username, blood_type, emergency_contact_name, emergency_contact_phone_number, motorbike_name, motorbike_selfie_link_path, role, status, remarks, approved_at, created_at, last_updated_at, deleted_at, motorbike_brand, motorbike_type, plate_number, rider_photo_link_path, membership_expires_at, member_number FROM members
 WHERE email = $1 AND deleted_at IS NULL
 `
 
@@ -212,12 +214,13 @@ func (q *Queries) GetMemberByEmail(ctx context.Context, email string) (Member, e
 		&i.PlateNumber,
 		&i.RiderPhotoLinkPath,
 		&i.MembershipExpiresAt,
+		&i.MemberNumber,
 	)
 	return i, err
 }
 
 const getMemberByGoogleSub = `-- name: GetMemberByGoogleSub :one
-SELECT id, google_sub, email, name, phone_number, place_of_birth, date_of_birth, address, instagram_username, blood_type, emergency_contact_name, emergency_contact_phone_number, motorbike_name, motorbike_selfie_link_path, role, status, remarks, approved_at, created_at, last_updated_at, deleted_at, motorbike_brand, motorbike_type, plate_number, rider_photo_link_path, membership_expires_at FROM members
+SELECT id, google_sub, email, name, phone_number, place_of_birth, date_of_birth, address, instagram_username, blood_type, emergency_contact_name, emergency_contact_phone_number, motorbike_name, motorbike_selfie_link_path, role, status, remarks, approved_at, created_at, last_updated_at, deleted_at, motorbike_brand, motorbike_type, plate_number, rider_photo_link_path, membership_expires_at, member_number FROM members
 WHERE google_sub = $1 AND deleted_at IS NULL
 `
 
@@ -251,12 +254,13 @@ func (q *Queries) GetMemberByGoogleSub(ctx context.Context, googleSub string) (M
 		&i.PlateNumber,
 		&i.RiderPhotoLinkPath,
 		&i.MembershipExpiresAt,
+		&i.MemberNumber,
 	)
 	return i, err
 }
 
 const getMemberByID = `-- name: GetMemberByID :one
-SELECT id, google_sub, email, name, phone_number, place_of_birth, date_of_birth, address, instagram_username, blood_type, emergency_contact_name, emergency_contact_phone_number, motorbike_name, motorbike_selfie_link_path, role, status, remarks, approved_at, created_at, last_updated_at, deleted_at, motorbike_brand, motorbike_type, plate_number, rider_photo_link_path, membership_expires_at FROM members
+SELECT id, google_sub, email, name, phone_number, place_of_birth, date_of_birth, address, instagram_username, blood_type, emergency_contact_name, emergency_contact_phone_number, motorbike_name, motorbike_selfie_link_path, role, status, remarks, approved_at, created_at, last_updated_at, deleted_at, motorbike_brand, motorbike_type, plate_number, rider_photo_link_path, membership_expires_at, member_number FROM members
 WHERE id = $1 AND deleted_at IS NULL
 `
 
@@ -290,12 +294,13 @@ func (q *Queries) GetMemberByID(ctx context.Context, id int64) (Member, error) {
 		&i.PlateNumber,
 		&i.RiderPhotoLinkPath,
 		&i.MembershipExpiresAt,
+		&i.MemberNumber,
 	)
 	return i, err
 }
 
 const listMembers = `-- name: ListMembers :many
-SELECT id, google_sub, email, name, phone_number, place_of_birth, date_of_birth, address, instagram_username, blood_type, emergency_contact_name, emergency_contact_phone_number, motorbike_name, motorbike_selfie_link_path, role, status, remarks, approved_at, created_at, last_updated_at, deleted_at, motorbike_brand, motorbike_type, plate_number, rider_photo_link_path, membership_expires_at FROM members
+SELECT id, google_sub, email, name, phone_number, place_of_birth, date_of_birth, address, instagram_username, blood_type, emergency_contact_name, emergency_contact_phone_number, motorbike_name, motorbike_selfie_link_path, role, status, remarks, approved_at, created_at, last_updated_at, deleted_at, motorbike_brand, motorbike_type, plate_number, rider_photo_link_path, membership_expires_at, member_number FROM members
 WHERE deleted_at IS NULL
 ORDER BY created_at
 `
@@ -336,6 +341,7 @@ func (q *Queries) ListMembers(ctx context.Context) ([]Member, error) {
 			&i.PlateNumber,
 			&i.RiderPhotoLinkPath,
 			&i.MembershipExpiresAt,
+			&i.MemberNumber,
 		); err != nil {
 			return nil, err
 		}
@@ -389,7 +395,7 @@ const setMembershipExpiry = `-- name: SetMembershipExpiry :one
 UPDATE members
 SET membership_expires_at = $2
 WHERE id = $1 AND deleted_at IS NULL
-RETURNING id, google_sub, email, name, phone_number, place_of_birth, date_of_birth, address, instagram_username, blood_type, emergency_contact_name, emergency_contact_phone_number, motorbike_name, motorbike_selfie_link_path, role, status, remarks, approved_at, created_at, last_updated_at, deleted_at, motorbike_brand, motorbike_type, plate_number, rider_photo_link_path, membership_expires_at
+RETURNING id, google_sub, email, name, phone_number, place_of_birth, date_of_birth, address, instagram_username, blood_type, emergency_contact_name, emergency_contact_phone_number, motorbike_name, motorbike_selfie_link_path, role, status, remarks, approved_at, created_at, last_updated_at, deleted_at, motorbike_brand, motorbike_type, plate_number, rider_photo_link_path, membership_expires_at, member_number
 `
 
 type SetMembershipExpiryParams struct {
@@ -427,6 +433,7 @@ func (q *Queries) SetMembershipExpiry(ctx context.Context, arg SetMembershipExpi
 		&i.PlateNumber,
 		&i.RiderPhotoLinkPath,
 		&i.MembershipExpiresAt,
+		&i.MemberNumber,
 	)
 	return i, err
 }
@@ -445,11 +452,30 @@ func (q *Queries) SoftDeleteMember(ctx context.Context, id int64) (int64, error)
 	return result.RowsAffected(), nil
 }
 
+const updateMemberNumber = `-- name: UpdateMemberNumber :execrows
+UPDATE members
+SET member_number = $2
+WHERE id = $1 AND deleted_at IS NULL
+`
+
+type UpdateMemberNumberParams struct {
+	ID           int64
+	MemberNumber int64
+}
+
+func (q *Queries) UpdateMemberNumber(ctx context.Context, arg UpdateMemberNumberParams) (int64, error) {
+	result, err := q.db.Exec(ctx, updateMemberNumber, arg.ID, arg.MemberNumber)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const updateMemberRole = `-- name: UpdateMemberRole :one
 UPDATE members
 SET role = $2
 WHERE id = $1 AND deleted_at IS NULL
-RETURNING id, google_sub, email, name, phone_number, place_of_birth, date_of_birth, address, instagram_username, blood_type, emergency_contact_name, emergency_contact_phone_number, motorbike_name, motorbike_selfie_link_path, role, status, remarks, approved_at, created_at, last_updated_at, deleted_at, motorbike_brand, motorbike_type, plate_number, rider_photo_link_path, membership_expires_at
+RETURNING id, google_sub, email, name, phone_number, place_of_birth, date_of_birth, address, instagram_username, blood_type, emergency_contact_name, emergency_contact_phone_number, motorbike_name, motorbike_selfie_link_path, role, status, remarks, approved_at, created_at, last_updated_at, deleted_at, motorbike_brand, motorbike_type, plate_number, rider_photo_link_path, membership_expires_at, member_number
 `
 
 type UpdateMemberRoleParams struct {
@@ -487,6 +513,7 @@ func (q *Queries) UpdateMemberRole(ctx context.Context, arg UpdateMemberRolePara
 		&i.PlateNumber,
 		&i.RiderPhotoLinkPath,
 		&i.MembershipExpiresAt,
+		&i.MemberNumber,
 	)
 	return i, err
 }
@@ -496,7 +523,7 @@ UPDATE members
 SET status = $2, remarks = $3, approved_at = $4, role = $5,
     membership_expires_at = $6
 WHERE id = $1 AND deleted_at IS NULL
-RETURNING id, google_sub, email, name, phone_number, place_of_birth, date_of_birth, address, instagram_username, blood_type, emergency_contact_name, emergency_contact_phone_number, motorbike_name, motorbike_selfie_link_path, role, status, remarks, approved_at, created_at, last_updated_at, deleted_at, motorbike_brand, motorbike_type, plate_number, rider_photo_link_path, membership_expires_at
+RETURNING id, google_sub, email, name, phone_number, place_of_birth, date_of_birth, address, instagram_username, blood_type, emergency_contact_name, emergency_contact_phone_number, motorbike_name, motorbike_selfie_link_path, role, status, remarks, approved_at, created_at, last_updated_at, deleted_at, motorbike_brand, motorbike_type, plate_number, rider_photo_link_path, membership_expires_at, member_number
 `
 
 type UpdateMemberStatusParams struct {
@@ -545,6 +572,7 @@ func (q *Queries) UpdateMemberStatus(ctx context.Context, arg UpdateMemberStatus
 		&i.PlateNumber,
 		&i.RiderPhotoLinkPath,
 		&i.MembershipExpiresAt,
+		&i.MemberNumber,
 	)
 	return i, err
 }

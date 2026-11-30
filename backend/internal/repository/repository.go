@@ -80,6 +80,8 @@ type MemberRepository interface {
 	SetMembershipExpiry(ctx context.Context, id int64, expiresAt *time.Time) (domain.Member, error)
 	UpdateRole(ctx context.Context, id int64, role domain.Role) (domain.Member, error)
 	UpdateRiderPhoto(ctx context.Context, id int64, link string) error
+	// UpdateNumber returns apperr.ErrConflict when another member has the number.
+	UpdateNumber(ctx context.Context, id, number int64) error
 	SoftDelete(ctx context.Context, id int64) error
 	CountSuperadmins(ctx context.Context) (int64, error)
 }

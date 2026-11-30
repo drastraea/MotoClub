@@ -209,6 +209,19 @@
           }
         },
         {
+          "name": "Set member number (superadmin)",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/members/{{memberId}}/number", "host": ["{{baseUrl}}"], "path": ["members", "{{memberId}}", "number"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"memberNumber\": \"120\"\n}"
+            },
+            "description": "Superadmin only. Digits, 1 to 999999999, not made only of 4s (else 400). 409 when another member has it. The id and card QR are unchanged. Returns 204."
+          }
+        },
+        {
           "name": "Update member role (superadmin)",
           "request": {
             "method": "POST",

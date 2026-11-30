@@ -291,3 +291,29 @@ func TestSetExpiry(t *testing.T) {
 	svc.On("SetExpiry", mock.Anything, int64(1), day).Return(apperr.ErrNotFound)
 	assert.Equal(t, http.StatusNotFound, call(svc, "1", body))
 }
+
+func TestSetNumber(t *testing.T) {
+	call := func(svc *svcmocks.MockMemberServicer, id, body string) int {
+		c, _ := ctxJSON(http.MethodPut, "/members/"+id+"/number", body)
+		setParam(c, "id", id)
+		NewMemberHandler(svc).SetNumber(c)
+		return c.Writer.Status()
+	}
+	const body = `{"memberNumber":"00120"}`
+
+	assert.Equal(t, http.StatusBadRequest, call(svcmocks.NewMockMemberServicer(t), "x", body))
+	for _, bad := range []string{
+		`{}`, `{"memberNumber":""}`, `{"memberNumber":"BS-1"}`, `{"memberNumber":"-5"}`,
+		`{"memberNumber":"1.5"}`, `{"memberNumber":"99999999999999999999"}`,
+	} {
+		assert.Equal(t, http.StatusBadRequest, call(svcmocks.NewMockMemberServicer(t), "1", bad), bad)
+	}
+
+	svc := svcmocks.NewMockMemberServicer(t)
+	svc.On("SetNumber", mock.Anything, int64(1), int64(120)).Return(nil)
+	assert.Equal(t, http.StatusNoContent, call(svc, "1", body))
+
+	svc = svcmocks.NewMockMemberServicer(t)
+	svc.On("SetNumber", mock.Anything, int64(1), int64(120)).Return(apperr.ErrConflict)
+	assert.Equal(t, http.StatusConflict, call(svc, "1", body))
+}

@@ -3,7 +3,11 @@
 // can be imported by every other layer without creating cycles.
 package domain
 
-import "time"
+import (
+	"strconv"
+	"strings"
+	"time"
+)
 
 // Role enumerates the access levels a member can hold.
 type Role string
@@ -61,6 +65,7 @@ func (p Principal) HasRole(roles ...Role) bool {
 // Member is the full member record.
 type Member struct {
 	ID                          int64
+	MemberNumber                int64 // printed on the card; ID is internal
 	GoogleSub                   string
 	Email                       string
 	Name                        string
@@ -85,6 +90,15 @@ type Member struct {
 	MembershipExpiresAt         *time.Time
 	CreatedAt                   time.Time
 	LastUpdatedAt               time.Time
+}
+
+// MaxMemberNumber is the largest member number that can be assigned.
+const MaxMemberNumber = 999_999_999
+
+// ValidMemberNumber reports whether n may be a member number: in range, and not
+// written with only 4s, which the club never issues.
+func ValidMemberNumber(n int64) bool {
+	return n >= 1 && n <= MaxMemberNumber && strings.Trim(strconv.FormatInt(n, 10), "4") != ""
 }
 
 // EffectiveStatus resolves the member's status as seen by the API: an approved

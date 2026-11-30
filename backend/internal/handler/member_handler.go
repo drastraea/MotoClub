@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"net/url"
 	"path"
+	"strconv"
 	"strings"
 
 	"github.com/gin-gonic/gin"
@@ -161,6 +162,32 @@ func (h *MemberHandler) SetExpiry(c *gin.Context) {
 		return
 	}
 	if err := h.svc.SetExpiry(c.Request.Context(), id, day); err != nil {
+		httpx.Error(c, err)
+		return
+	}
+	c.Status(http.StatusNoContent)
+}
+
+type numberRequest struct {
+	MemberNumber string `json:"memberNumber" binding:"required,number"`
+}
+
+// SetNumber handles PUT /members/{id}/number.
+func (h *MemberHandler) SetNumber(c *gin.Context) {
+	id, ok := parseIDParam(c)
+	if !ok {
+		return
+	}
+	var req numberRequest
+	if !bindJSON(c, &req) {
+		return
+	}
+	number, err := strconv.ParseInt(req.MemberNumber, 10, 64)
+	if err != nil {
+		httpx.AbortStatus(c, http.StatusBadRequest, "invalid member number")
+		return
+	}
+	if err := h.svc.SetNumber(c.Request.Context(), id, number); err != nil {
 		httpx.Error(c, err)
 		return
 	}

@@ -701,6 +701,54 @@ func (_c *MockMemberRepository_SoftDelete_Call) RunAndReturn(run func(context.Co
 	return _c
 }
 
+// UpdateNumber provides a mock function with given fields: ctx, id, number
+func (_m *MockMemberRepository) UpdateNumber(ctx context.Context, id int64, number int64) error {
+	ret := _m.Called(ctx, id, number)
+
+	if len(ret) == 0 {
+		panic("no return value specified for UpdateNumber")
+	}
+
+	var r0 error
+	if rf, ok := ret.Get(0).(func(context.Context, int64, int64) error); ok {
+		r0 = rf(ctx, id, number)
+	} else {
+		r0 = ret.Error(0)
+	}
+
+	return r0
+}
+
+// MockMemberRepository_UpdateNumber_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UpdateNumber'
+type MockMemberRepository_UpdateNumber_Call struct {
+	*mock.Call
+}
+
+// UpdateNumber is a helper method to define mock.On call
+//   - ctx context.Context
+//   - id int64
+//   - number int64
+func (_e *MockMemberRepository_Expecter) UpdateNumber(ctx interface{}, id interface{}, number interface{}) *MockMemberRepository_UpdateNumber_Call {
+	return &MockMemberRepository_UpdateNumber_Call{Call: _e.mock.On("UpdateNumber", ctx, id, number)}
+}
+
+func (_c *MockMemberRepository_UpdateNumber_Call) Run(run func(ctx context.Context, id int64, number int64)) *MockMemberRepository_UpdateNumber_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run(args[0].(context.Context), args[1].(int64), args[2].(int64))
+	})
+	return _c
+}
+
+func (_c *MockMemberRepository_UpdateNumber_Call) Return(_a0 error) *MockMemberRepository_UpdateNumber_Call {
+	_c.Call.Return(_a0)
+	return _c
+}
+
+func (_c *MockMemberRepository_UpdateNumber_Call) RunAndReturn(run func(context.Context, int64, int64) error) *MockMemberRepository_UpdateNumber_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // UpdateRiderPhoto provides a mock function with given fields: ctx, id, link
 func (_m *MockMemberRepository) UpdateRiderPhoto(ctx context.Context, id int64, link string) error {
 	ret := _m.Called(ctx, id, link)

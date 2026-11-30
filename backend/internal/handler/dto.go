@@ -139,6 +139,7 @@ func toAnnouncementList(items []domain.Announcement) announcementListResponse {
 // --- Members ---
 
 type profileResponse struct {
+	MemberNumber                string  `json:"memberNumber"`
 	Name                        string  `json:"name"`
 	Email                       string  `json:"email"`
 	PhoneNumber                 string  `json:"phoneNumber"`
@@ -163,6 +164,7 @@ type profileResponse struct {
 
 func toProfile(m domain.Member) profileResponse {
 	return profileResponse{
+		MemberNumber:                idString(m.MemberNumber),
 		Name:                        m.Name,
 		Email:                       m.Email,
 		PhoneNumber:                 m.PhoneNumber,
@@ -211,6 +213,7 @@ func toRegistrationList(regs []domain.Registration) registrationListResponse {
 }
 
 type memberItem struct {
+	MemberNumber        string  `json:"member_number"`
 	ID                  string  `json:"id"`
 	Email               string  `json:"email"`
 	Role                string  `json:"role"`
@@ -229,6 +232,7 @@ func toMemberList(members []domain.Member) memberListResponse {
 	for _, m := range members {
 		out = append(out, memberItem{
 			ID:                  idString(m.ID),
+			MemberNumber:        idString(m.MemberNumber),
 			Email:               m.Email,
 			Role:                string(m.Role),
 			Status:              effectiveStatus(m),

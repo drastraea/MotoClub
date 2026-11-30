@@ -78,6 +78,7 @@ func NewRouter(h *handler.Handlers, jwtMgr auth.JWTManager, revocations middlewa
 	// Superadmin-only endpoints.
 	superadmin := authed.Group("/", middleware.RequireRole(domain.RoleSuperadmin))
 	superadmin.POST("/members/:id", h.Member.UpdateRole)
+	superadmin.PUT("/members/:id/number", h.Member.SetNumber)
 
 	return r
 }

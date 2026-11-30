@@ -249,3 +249,16 @@ func TestSetExpiry(t *testing.T) {
 	err = NewMemberService(gone, nil).SetExpiry(context.Background(), 3, day)
 	assert.ErrorIs(t, err, apperr.ErrNotFound)
 }
+
+func TestSetNumber(t *testing.T) {
+	for _, bad := range []int64{0, -1, 4, 44, 444444, domain.MaxMemberNumber + 1} {
+		repo := repomocks.NewMockMemberRepository(t) // nothing may be written
+		err := NewMemberService(repo, nil).SetNumber(context.Background(), 1, bad)
+		assert.ErrorIs(t, err, apperr.ErrValidation, "%d", bad)
+	}
+	for _, good := range []int64{1, 14, 40, 4440, domain.MaxMemberNumber} {
+		repo := repomocks.NewMockMemberRepository(t)
+		repo.On("UpdateNumber", mock.Anything, int64(1), good).Return(nil)
+		assert.NoError(t, NewMemberService(repo, nil).SetNumber(context.Background(), 1, good), "%d", good)
+	}
+}
