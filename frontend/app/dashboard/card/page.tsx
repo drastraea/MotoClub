@@ -9,6 +9,7 @@ import { accentColors } from "@/lib/accent";
 import { api } from "@/lib/api";
 import { downloadCardImage } from "@/lib/card-image";
 import { daysUntil, formatDate, initials } from "@/lib/dash-utils";
+import { formatMemberNumber } from "@/lib/member-qr";
 import { statusMeta } from "@/lib/member-status";
 import { useApiData } from "@/hooks/useApiData";
 import { useAuth } from "@/hooks/useAuth";
@@ -58,7 +59,7 @@ export default function MemberCardPage() {
       await downloadCardImage({
         accent: accentColors(content.accent).dark,
         name: p.name,
-        memberId,
+        memberNumber: p.memberNumber,
         plate: p.plateNumber,
         bike,
         statusLabel: meta.label,
@@ -102,7 +103,7 @@ export default function MemberCardPage() {
               {p.name}
             </h1>
             <p className="mt-0.5 text-xs text-neutral-400">
-              ID {memberId.padStart(5, "0")}
+              ID {formatMemberNumber(p.memberNumber)}
               {p.plateNumber && ` · ${p.plateNumber}`}
             </p>
           </div>

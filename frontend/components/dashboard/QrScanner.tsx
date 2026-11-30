@@ -73,7 +73,7 @@ export function QrScanner({
         const denied = e instanceof DOMException && e.name === "NotAllowedError";
         setError(
           denied
-            ? "Camera access was blocked. Allow it in your browser settings, or enter the member ID instead."
+            ? "Camera access was blocked. Allow it in your browser settings, or enter the member number instead."
             : e instanceof Error
               ? e.message
               : "Could not start the camera."

@@ -4,6 +4,7 @@ import { QrCode } from "@/components/shared/QrCode";
 import { useOrigin } from "@/hooks/useOrigin";
 import type { Profile } from "@/lib/api";
 import { daysUntil, formatDate, initials } from "@/lib/dash-utils";
+import { formatMemberNumber } from "@/lib/member-qr";
 import { statusMeta } from "@/lib/member-status";
 import { cn } from "@/lib/utils";
 
@@ -63,7 +64,7 @@ export function MemberIdCard({ profile, memberId }: { profile: Profile; memberId
             <h2 className="font-heading truncate text-xl leading-tight font-bold tracking-wide uppercase">
               {profile.name}
             </h2>
-            <p className="text-xs text-neutral-400 tabular-nums">ID {memberId.padStart(5, "0")}</p>
+            <p className="text-xs text-neutral-400 tabular-nums">ID {formatMemberNumber(profile.memberNumber)}</p>
           </div>
           <div className="shrink-0 rounded-lg bg-white p-1.5">
             <QrCode value={`${origin}/admin/members/${memberId}`} size={56} />

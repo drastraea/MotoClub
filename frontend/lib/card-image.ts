@@ -1,9 +1,10 @@
 import QRCode from "qrcode";
 import { initials } from "@/lib/dash-utils";
+import { formatMemberNumber } from "@/lib/member-qr";
 
 export type CardImageInput = {
   name: string;
-  memberId: string;
+  memberNumber: string;
   plate: string;
   bike: string;
   statusLabel: string;
@@ -115,7 +116,7 @@ export async function downloadCardImage(input: CardImageInput): Promise<void> {
   (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = "0px";
   ctx.fillStyle = "#a1a1aa";
   ctx.font = `500 28px ${sans}`;
-  ctx.fillText(`ID ${input.memberId.padStart(5, "0")}  ·  ${input.plate || "-"}`, tx, py + 162);
+  ctx.fillText(`ID ${formatMemberNumber(input.memberNumber)}  ·  ${input.plate || "-"}`, tx, py + 162);
 
   // QR
   const qrSize = 560;
@@ -160,7 +161,7 @@ export async function downloadCardImage(input: CardImageInput): Promise<void> {
   const href = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = href;
-  a.download = `brosqi-member-card-${input.memberId}.png`;
+  a.download = `brosqi-member-card-${input.memberNumber}.png`;
   document.body.appendChild(a);
   a.click();
   a.remove();

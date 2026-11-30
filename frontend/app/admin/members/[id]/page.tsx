@@ -3,15 +3,18 @@
 import { useCallback, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, Check, X, CalendarPlus } from "lucide-react";
+import { ArrowLeft, Check, X, CalendarPlus, Pencil } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { MemberNumberDialog, type NumberTarget } from "@/components/shared/MemberNumberDialog";
 import { MembershipDialog, type MembershipTarget } from "@/components/shared/MembershipDialog";
 import { ProfileDetails } from "@/components/shared/ProfileDetails";
 import { api } from "@/lib/api";
 import { useApiData } from "@/hooks/useApiData";
+import { useAuth } from "@/hooks/useAuth";
 import { refreshPendingCount } from "@/hooks/usePendingCount";
+import { formatMemberNumber } from "@/lib/member-qr";
 import { statusMeta } from "@/lib/member-status";
 
 const PENDING = "PENDING_APPROVAL";
@@ -21,7 +24,9 @@ export default function MemberDetailPage() {
   const router = useRouter();
   const from = useSearchParams().get("from");
   const backHref = from === "applications" ? "/admin/members" : "/admin/users";
+  const { user } = useAuth();
   const [busy, setBusy] = useState(false);
+  const [numbering, setNumbering] = useState<NumberTarget | null>(null);
   const [renewing, setRenewing] = useState<MembershipTarget | null>(null);
 
   const { data: profile, loading, error, reload } = useApiData(
@@ -65,6 +70,27 @@ export default function MemberDetailPage() {
 
       {profile && (
         <>
+          <div className="mt-3 flex items-center gap-3">
+            <p className="text-sm text-muted-foreground">
+              Member number{" "}
+              <span className="font-semibold text-foreground tabular-nums">
+                {formatMemberNumber(profile.memberNumber)}
+              </span>
+            </p>
+            {user?.role === "superadmin" && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() =>
+                  setNumbering({ id, name: profile.name, memberNumber: profile.memberNumber })
+                }
+              >
+                <Pencil className="size-4" />
+                Edit number
+              </Button>
+            )}
+          </div>
+
           <ProfileDetails profile={profile} memberId={id} />
 
           {profile.status === PENDING && (
@@ -94,6 +120,7 @@ export default function MemberDetailPage() {
         </>
       )}
 
+      <MemberNumberDialog member={numbering} onClose={() => setNumbering(null)} onSaved={reload} />
       <MembershipDialog member={renewing} onClose={() => setRenewing(null)} onSaved={reload} />
     </div>
   );

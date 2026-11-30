@@ -1,15 +1,29 @@
+// A member has two identifiers. The internal `id` is in the card's QR code and
+// never changes; the member number is printed on the card and a superadmin may
+// change it.
+
 /**
  * The member id inside a scanned QR payload. A member card encodes
- * `<origin>/admin/members/<id>`; a bare number (typed in by hand) also works.
- * Returns null for anything else, so a random QR code is ignored.
+ * `<origin>/admin/members/<id>`. Returns null for anything else, so a random QR
+ * code is ignored.
  */
 export function parseMemberId(text: string): string | null {
-  const t = text.trim();
-  if (/^\d{1,18}$/.test(t)) return t;
   try {
-    const m = new URL(t).pathname.match(/^\/admin\/members\/(\d{1,18})\/?$/);
+    const m = new URL(text.trim()).pathname.match(/^\/admin\/members\/(\d{1,18})\/?$/);
     return m ? m[1] : null;
   } catch {
     return null;
   }
 }
+
+/** A typed member number without leading zeros ("00012" → "12"), or null. */
+export function parseMemberNumber(text: string): string | null {
+  const m = text.trim().match(/^0*([1-9]\d{0,8})$/);
+  return m ? m[1] : null;
+}
+
+/** The club never issues a number made only of 4s. */
+export const isAllFours = (memberNumber: string) => /^4+$/.test(memberNumber);
+
+/** How a member number is shown on cards and lists: "00012". */
+export const formatMemberNumber = (memberNumber: string) => memberNumber.padStart(5, "0");

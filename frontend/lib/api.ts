@@ -124,6 +124,7 @@ export type Announcement = {
   last_updated_at: string;
 };
 export type Profile = {
+  memberNumber: string; // printed on the card
   name: string;
   email: string;
   phoneNumber: string;
@@ -153,6 +154,7 @@ export type Registration = {
 };
 export type MemberRow = {
   id: string;
+  member_number: string;
   email: string;
   role: Role;
   status: string;
@@ -272,6 +274,10 @@ export const api = {
 
   updateMemberRole: (id: string, role: "ADMIN" | "MEMBER") =>
     apiFetch<void>(`/members/${id}`, { method: "POST", body: { role } }),
+
+  /** Superadmin only; the backend answers 409 when the number is taken. */
+  setMemberNumber: (id: string, memberNumber: string) =>
+    apiFetch<void>(`/members/${id}/number`, { method: "PUT", body: { memberNumber } }),
 
   deleteMember: (id: string) => apiFetch<void>(`/members/${id}`, { method: "DELETE" }),
 

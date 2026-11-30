@@ -11,12 +11,12 @@ import { QrScanner } from "@/components/dashboard/QrScanner";
 import { MembershipDialog, type MembershipTarget } from "@/components/shared/MembershipDialog";
 import { api, type Profile } from "@/lib/api";
 import { daysUntil, formatDate, initials } from "@/lib/dash-utils";
-import { parseMemberId } from "@/lib/member-qr";
+import { formatMemberNumber, parseMemberId, parseMemberNumber } from "@/lib/member-qr";
 import { statusMeta } from "@/lib/member-status";
 import { cn } from "@/lib/utils";
 
 type Result =
-  | { kind: "loading"; id: string }
+  | { kind: "loading" }
   | { kind: "found"; id: string; profile: Profile }
   | { kind: "error"; message: string };
 
@@ -49,7 +49,7 @@ export default function AdminScanPage() {
   const lastRef = useRef<{ text: string; at: number } | null>(null);
 
   const lookup = useCallback(async (id: string) => {
-    setResult({ kind: "loading", id });
+    setResult({ kind: "loading" });
     try {
       const profile = await api.getProfile(id);
       setResult({ kind: "found", id, profile });
@@ -87,15 +87,26 @@ export default function AdminScanPage() {
     if (result === null) lastRef.current = null;
   }, [result]);
 
-  const submitManual = (e: React.FormEvent) => {
+  const submitManual = async (e: React.FormEvent) => {
     e.preventDefault();
-    const id = parseMemberId(manual);
-    if (!id) {
-      toast.error("Enter the numeric member ID (the number after ID on the card).");
+    const number = parseMemberNumber(manual);
+    if (!number) {
+      toast.error("Enter the member number (the number after ID on the card).");
       return;
     }
     setManual("");
-    void lookup(id);
+    setResult({ kind: "loading" });
+    try {
+      // ponytail: fetches the whole list; add a lookup endpoint if it gets slow.
+      const match = (await api.getMembers()).find((m) => m.member_number === number);
+      if (match) await lookup(match.id);
+      else setResult({ kind: "error", message: `No member has number ${formatMemberNumber(number)}.` });
+    } catch (err) {
+      setResult({
+        kind: "error",
+        message: err instanceof Error ? err.message : "Could not find that member.",
+      });
+    }
   };
 
   const showing = result !== null;
@@ -112,8 +123,8 @@ export default function AdminScanPage() {
             inputMode="numeric"
             value={manual}
             onChange={(e) => setManual(e.target.value)}
-            placeholder="Or type the member ID"
-            aria-label="Member ID"
+            placeholder="Or type the member number"
+            aria-label="Member number"
           />
           <Button type="submit" variant="outline" className="h-8 shrink-0">
             <ScanLine className="size-4" />
@@ -201,7 +212,7 @@ function ResultCard({
           <h2 className="font-heading truncate text-2xl leading-tight font-bold tracking-wide uppercase">
             {p.name}
           </h2>
-          <p className="text-xs text-muted-foreground">ID {id.padStart(5, "0")}</p>
+          <p className="text-xs text-muted-foreground">ID {formatMemberNumber(p.memberNumber)}</p>
         </div>
       </div>
 

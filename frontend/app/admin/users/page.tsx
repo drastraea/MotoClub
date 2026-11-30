@@ -35,6 +35,7 @@ import { api, type MemberRow } from "@/lib/api";
 import { useApiData } from "@/hooks/useApiData";
 import { usePendingCount } from "@/hooks/usePendingCount";
 import { RENEWAL_WINDOW_DAYS, daysUntil, formatDate, initials } from "@/lib/dash-utils";
+import { formatMemberNumber } from "@/lib/member-qr";
 import { cn } from "@/lib/utils";
 
 const FILTERS = [
@@ -83,7 +84,11 @@ export default function AdminUsersPage() {
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
     return (users ?? [])
-      .filter((u) => (filter === "all" || bucket(u) === filter) && (!q || u.email.toLowerCase().includes(q)))
+      .filter(
+        (u) =>
+          (filter === "all" || bucket(u) === filter) &&
+          (!q || u.email.toLowerCase().includes(q) || formatMemberNumber(u.member_number).includes(q))
+      )
       .sort((a, b) => {
         const av = a[sort.key] ?? "";
         const bv = b[sort.key] ?? "";
@@ -149,7 +154,7 @@ export default function AdminUsersPage() {
         <Input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search by email…"
+          placeholder="Search by email or number…"
           className="h-10 pl-9"
         />
       </div>
@@ -202,7 +207,8 @@ export default function AdminUsersPage() {
                   </Avatar>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium">{u.email}</span>
-                    <span className="block truncate text-xs text-muted-foreground">
+                    <span className="block truncate text-xs text-muted-foreground tabular-nums">
+                      ID {formatMemberNumber(u.member_number)} ·{" "}
                       {u.membership_expires_at
                         ? `Expires ${formatDate(u.membership_expires_at)}`
                         : `Joined ${formatDate(u.registration_date)}`}
@@ -294,7 +300,12 @@ function TableRow({ user, onRole, onRemove, onMembership }: { user: MemberRow } 
               {initials(user.email)}
             </AvatarFallback>
           </Avatar>
-          <span className="truncate font-medium">{user.email}</span>
+          <span className="min-w-0">
+            <span className="block truncate font-medium">{user.email}</span>
+            <span className="block text-xs text-muted-foreground tabular-nums">
+              ID {formatMemberNumber(user.member_number)}
+            </span>
+          </span>
         </div>
       </td>
       <td className="px-3 py-3">{user.status && <StatusBadge status={user.status} />}</td>
