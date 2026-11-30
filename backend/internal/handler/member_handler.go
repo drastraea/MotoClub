@@ -11,6 +11,7 @@ import (
 	"github.com/edberto/motoclub-backend/internal/domain"
 	"github.com/edberto/motoclub-backend/internal/httpx"
 	"github.com/edberto/motoclub-backend/internal/service"
+	"github.com/edberto/motoclub-backend/internal/util"
 )
 
 // MemberHandler serves profile and admin member-management endpoints.
@@ -134,6 +135,32 @@ func (h *MemberHandler) UpdatePhoto(c *gin.Context) {
 		return
 	}
 	if err := h.svc.UpdatePhoto(c.Request.Context(), id, req.RiderPhotoLinkPath); err != nil {
+		httpx.Error(c, err)
+		return
+	}
+	c.Status(http.StatusNoContent)
+}
+
+type expiryRequest struct {
+	ExpiresOn string `json:"expiresOn" binding:"required"`
+}
+
+// SetExpiry handles PUT /members/{id}/expiry.
+func (h *MemberHandler) SetExpiry(c *gin.Context) {
+	id, ok := parseIDParam(c)
+	if !ok {
+		return
+	}
+	var req expiryRequest
+	if !bindJSON(c, &req) {
+		return
+	}
+	day, err := util.ParseJakartaDate(req.ExpiresOn)
+	if err != nil {
+		httpx.AbortStatus(c, http.StatusBadRequest, "invalid expiresOn, expected YYYY-MM-DD")
+		return
+	}
+	if err := h.svc.SetExpiry(c.Request.Context(), id, day); err != nil {
 		httpx.Error(c, err)
 		return
 	}

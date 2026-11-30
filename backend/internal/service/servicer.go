@@ -27,6 +27,7 @@ type MemberServicer interface {
 	ListMembers(ctx context.Context, status *domain.Status) ([]domain.Member, error)
 	SetStatus(ctx context.Context, id int64, action StatusAction, remarks *string) error
 	ExtendMembership(ctx context.Context, id int64) error
+	SetExpiry(ctx context.Context, id int64, day time.Time) error
 	UpdateRole(ctx context.Context, id int64, role domain.Role) error
 	UpdatePhoto(ctx context.Context, id int64, link string) error
 	Delete(ctx context.Context, actor domain.Principal, targetID int64) error

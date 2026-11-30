@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"time"
 
 	"github.com/edberto/motoclub-backend/internal/apperr"
 	"github.com/edberto/motoclub-backend/internal/domain"
@@ -83,6 +84,22 @@ func (s *MemberService) ExtendMembership(ctx context.Context, id int64) error {
 		base = *member.MembershipExpiresAt
 	}
 	until := base.AddDate(membershipTermYears, 0, 0)
+	_, err = s.members.SetMembershipExpiry(ctx, id, &until)
+	return err
+}
+
+// SetExpiry makes an approved member's membership run through the end of day
+// (midnight at its start, Asia/Jakarta). A past day ends the membership, which
+// lets an admin correct an extension made by mistake.
+func (s *MemberService) SetExpiry(ctx context.Context, id int64, day time.Time) error {
+	member, err := s.members.GetByID(ctx, id)
+	if err != nil {
+		return err
+	}
+	if member.Status != domain.StatusApproved {
+		return apperr.ErrValidation
+	}
+	until := day.AddDate(0, 0, 1).Add(-time.Second)
 	_, err = s.members.SetMembershipExpiry(ctx, id, &until)
 	return err
 }

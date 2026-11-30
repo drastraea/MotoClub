@@ -196,6 +196,19 @@
           }
         },
         {
+          "name": "Set membership expiry",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/members/{{memberId}}/expiry", "host": ["{{baseUrl}}"], "path": ["members", "{{memberId}}", "expiry"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expiresOn\": \"2030-03-10\"\n}"
+            },
+            "description": "Roles: admin, superadmin. Approved members only. The membership runs through the end of that day (WIB); a past date ends it. Returns 204."
+          }
+        },
+        {
           "name": "Update member role (superadmin)",
           "request": {
             "method": "POST",

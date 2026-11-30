@@ -229,3 +229,23 @@ func TestUpdatePhoto(t *testing.T) {
 	repo.On("UpdateRiderPhoto", mock.Anything, int64(1), "link").Return(nil)
 	assert.NoError(t, NewMemberService(repo, nil).UpdatePhoto(context.Background(), 1, "link"))
 }
+
+func TestSetExpiry(t *testing.T) {
+	day := time.Date(2030, 3, 10, 0, 0, 0, 0, time.UTC)
+	endOfDay := time.Date(2030, 3, 10, 23, 59, 59, 0, time.UTC)
+
+	repo := repomocks.NewMockMemberRepository(t)
+	repo.On("GetByID", mock.Anything, int64(1)).Return(domain.Member{ID: 1, Status: domain.StatusApproved}, nil)
+	repo.On("SetMembershipExpiry", mock.Anything, int64(1), &endOfDay).Return(domain.Member{}, nil)
+	assert.NoError(t, NewMemberService(repo, nil).SetExpiry(context.Background(), 1, day))
+
+	pending := repomocks.NewMockMemberRepository(t) // nothing may be written
+	pending.On("GetByID", mock.Anything, int64(2)).Return(domain.Member{ID: 2, Status: domain.StatusPending}, nil)
+	err := NewMemberService(pending, nil).SetExpiry(context.Background(), 2, day)
+	assert.ErrorIs(t, err, apperr.ErrValidation)
+
+	gone := repomocks.NewMockMemberRepository(t)
+	gone.On("GetByID", mock.Anything, int64(3)).Return(domain.Member{}, apperr.ErrNotFound)
+	err = NewMemberService(gone, nil).SetExpiry(context.Background(), 3, day)
+	assert.ErrorIs(t, err, apperr.ErrNotFound)
+}

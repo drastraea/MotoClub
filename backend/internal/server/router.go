@@ -56,6 +56,7 @@ func NewRouter(h *handler.Handlers, jwtMgr auth.JWTManager, revocations middlewa
 	admin.GET("/members", h.Member.ListMembers)
 	admin.POST("/members/:id/status", h.Member.SetStatus)
 	admin.POST("/members/:id/extend", h.Member.ExtendMembership)
+	admin.PUT("/members/:id/expiry", h.Member.SetExpiry)
 	admin.DELETE("/members/:id", h.Member.Delete)
 
 	admin.GET("/events/count", h.Event.Count)

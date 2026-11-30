@@ -12,6 +12,7 @@ import (
 	"github.com/edberto/motoclub-backend/internal/httpx"
 	"github.com/edberto/motoclub-backend/internal/service"
 	svcmocks "github.com/edberto/motoclub-backend/internal/service/mocks"
+	"github.com/edberto/motoclub-backend/internal/util"
 )
 
 func TestGetProfile(t *testing.T) {
@@ -265,4 +266,28 @@ func TestUpdatePhoto(t *testing.T) {
 	svc = svcmocks.NewMockMemberServicer(t)
 	svc.On("UpdatePhoto", mock.Anything, int64(1), own).Return(apperr.ErrNotFound)
 	assert.Equal(t, http.StatusNotFound, call(svc, "1", body(own)))
+}
+
+func TestSetExpiry(t *testing.T) {
+	call := func(svc *svcmocks.MockMemberServicer, id, body string) int {
+		c, _ := ctxJSON(http.MethodPut, "/members/"+id+"/expiry", body)
+		setParam(c, "id", id)
+		NewMemberHandler(svc).SetExpiry(c)
+		return c.Writer.Status()
+	}
+	const body = `{"expiresOn":"2030-03-10"}`
+
+	assert.Equal(t, http.StatusBadRequest, call(svcmocks.NewMockMemberServicer(t), "x", body))
+	for _, bad := range []string{`{}`, `{"expiresOn":"10/03/2030"}`, `{"expiresOn":"2030-02-30"}`} {
+		assert.Equal(t, http.StatusBadRequest, call(svcmocks.NewMockMemberServicer(t), "1", bad), bad)
+	}
+
+	day, _ := util.ParseJakartaDate("2030-03-10")
+	svc := svcmocks.NewMockMemberServicer(t)
+	svc.On("SetExpiry", mock.Anything, int64(1), day).Return(nil)
+	assert.Equal(t, http.StatusNoContent, call(svc, "1", body))
+
+	svc = svcmocks.NewMockMemberServicer(t)
+	svc.On("SetExpiry", mock.Anything, int64(1), day).Return(apperr.ErrNotFound)
+	assert.Equal(t, http.StatusNotFound, call(svc, "1", body))
 }
