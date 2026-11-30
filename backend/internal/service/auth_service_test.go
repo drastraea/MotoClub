@@ -242,6 +242,32 @@ func refreshClaims(exp time.Time) auth.Claims {
 	return auth.Claims{MemberID: 5, Role: domain.RoleMember, JTI: "old-jti", Type: auth.TokenTypeRefresh, ExpiresAt: exp}
 }
 
+// memberFound is a repository in which the refreshing member (id 5) exists.
+func memberFound(t *testing.T) *repomocks.MockMemberRepository {
+	members := repomocks.NewMockMemberRepository(t)
+	members.On("GetByID", mock.Anything, int64(5)).Return(domain.Member{ID: 5}, nil)
+	return members
+}
+
+func TestRefresh_MemberLookup(t *testing.T) {
+	for name, c := range map[string]struct{ repoErr, want error }{
+		"deleted or renumbered": {apperr.ErrNotFound, apperr.ErrUnauthorized},
+		"repository failure":    {errBoom, errBoom},
+	} {
+		t.Run(name, func(t *testing.T) {
+			jwtMgr := authmocks.NewMockJWTManager(t) // no token may be issued
+			jwtMgr.On("Parse", "rtok").Return(refreshClaims(time.Now().Add(time.Hour)), nil)
+			tokens := repomocks.NewMockTokenRepository(t)
+			tokens.On("IsRevoked", mock.Anything, "old-jti").Return(false, nil)
+			members := repomocks.NewMockMemberRepository(t)
+			members.On("GetByID", mock.Anything, int64(5)).Return(domain.Member{}, c.repoErr)
+
+			_, err := NewAuthService(members, tokens, nil, jwtMgr).Refresh(context.Background(), "rtok")
+			assert.ErrorIs(t, err, c.want)
+		})
+	}
+}
+
 func TestRefresh_Success(t *testing.T) {
 	exp := time.Now().Add(time.Hour)
 	jwtMgr := authmocks.NewMockJWTManager(t)
@@ -251,7 +277,7 @@ func TestRefresh_Success(t *testing.T) {
 	tokens := repomocks.NewMockTokenRepository(t)
 	tokens.On("IsRevoked", mock.Anything, "old-jti").Return(false, nil)
 	tokens.On("Revoke", mock.Anything, "old-jti", int64(5), exp).Return(nil)
-	s := NewAuthService(nil, tokens, nil, jwtMgr)
+	s := NewAuthService(memberFound(t), tokens, nil, jwtMgr)
 
 	res, err := s.Refresh(context.Background(), "rtok")
 	require.NoError(t, err)
@@ -308,7 +334,7 @@ func TestRefresh_IssueAccessError(t *testing.T) {
 	jwtMgr.On("IssueAccess", int64(5), domain.RoleMember).Return("", "", time.Time{}, errBoom)
 	tokens := repomocks.NewMockTokenRepository(t)
 	tokens.On("IsRevoked", mock.Anything, "old-jti").Return(false, nil)
-	s := NewAuthService(nil, tokens, nil, jwtMgr)
+	s := NewAuthService(memberFound(t), tokens, nil, jwtMgr)
 
 	_, err := s.Refresh(context.Background(), "rtok")
 	assert.ErrorIs(t, err, errBoom)
@@ -322,7 +348,7 @@ func TestRefresh_IssueRefreshError(t *testing.T) {
 	jwtMgr.On("IssueRefresh", int64(5), domain.RoleMember).Return("", "", time.Time{}, errBoom)
 	tokens := repomocks.NewMockTokenRepository(t)
 	tokens.On("IsRevoked", mock.Anything, "old-jti").Return(false, nil)
-	s := NewAuthService(nil, tokens, nil, jwtMgr)
+	s := NewAuthService(memberFound(t), tokens, nil, jwtMgr)
 
 	_, err := s.Refresh(context.Background(), "rtok")
 	assert.ErrorIs(t, err, errBoom)
@@ -337,7 +363,7 @@ func TestRefresh_RevokeError(t *testing.T) {
 	tokens := repomocks.NewMockTokenRepository(t)
 	tokens.On("IsRevoked", mock.Anything, "old-jti").Return(false, nil)
 	tokens.On("Revoke", mock.Anything, "old-jti", int64(5), exp).Return(errBoom)
-	s := NewAuthService(nil, tokens, nil, jwtMgr)
+	s := NewAuthService(memberFound(t), tokens, nil, jwtMgr)
 
 	_, err := s.Refresh(context.Background(), "rtok")
 	assert.ErrorIs(t, err, errBoom)
