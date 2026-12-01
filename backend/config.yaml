@@ -34,6 +34,9 @@ production:
   refresh_ttl_hours: 168
   cors_allowed_origins:
     - "${FRONTEND_ORIGIN}"
+    # nginx redirects www to the address above, but pages already open or cached
+    # on the www address still call the API from it.
+    - "https://www.brosqi.id"
   log:
     level: "${LOG_LEVEL}"
     format: json
