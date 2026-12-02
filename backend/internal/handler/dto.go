@@ -164,7 +164,7 @@ type profileResponse struct {
 
 func toProfile(m domain.Member) profileResponse {
 	return profileResponse{
-		MemberNumber:                idString(m.MemberNumber),
+		MemberNumber:                memberNumber(m.MemberNumber),
 		Name:                        m.Name,
 		Email:                       m.Email,
 		PhoneNumber:                 m.PhoneNumber,
@@ -232,7 +232,7 @@ func toMemberList(members []domain.Member) memberListResponse {
 	for _, m := range members {
 		out = append(out, memberItem{
 			ID:                  idString(m.ID),
-			MemberNumber:        idString(m.MemberNumber),
+			MemberNumber:        memberNumber(m.MemberNumber),
 			Email:               m.Email,
 			Role:                string(m.Role),
 			Status:              effectiveStatus(m),
@@ -246,4 +246,12 @@ func toMemberList(members []domain.Member) memberListResponse {
 
 type countResponse struct {
 	Count int64 `json:"count"`
+}
+
+// memberNumber renders a member number, "" for someone who has none yet.
+func memberNumber(n *int64) string {
+	if n == nil {
+		return ""
+	}
+	return idString(*n)
 }

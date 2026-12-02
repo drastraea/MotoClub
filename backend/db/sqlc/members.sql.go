@@ -460,11 +460,76 @@ WHERE id = $1 AND deleted_at IS NULL
 
 type UpdateMemberNumberParams struct {
 	ID           int64
-	MemberNumber int64
+	MemberNumber *int64
 }
 
 func (q *Queries) UpdateMemberNumber(ctx context.Context, arg UpdateMemberNumberParams) (int64, error) {
 	result, err := q.db.Exec(ctx, updateMemberNumber, arg.ID, arg.MemberNumber)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const updateMemberProfile = `-- name: UpdateMemberProfile :execrows
+UPDATE members
+SET name = $1,
+    phone_number = $2,
+    place_of_birth = $3,
+    date_of_birth = $4,
+    address = $5,
+    instagram_username = $6,
+    blood_type = $7,
+    emergency_contact_name = $8,
+    emergency_contact_phone_number = $9,
+    motorbike_name = $10,
+    motorbike_brand = $11,
+    motorbike_type = $12,
+    plate_number = $13,
+    motorbike_selfie_link_path = COALESCE(NULLIF($14::text, ''), motorbike_selfie_link_path),
+    rider_photo_link_path = COALESCE(NULLIF($15::text, ''), rider_photo_link_path)
+WHERE id = $16 AND deleted_at IS NULL
+`
+
+type UpdateMemberProfileParams struct {
+	Name                        string
+	PhoneNumber                 string
+	PlaceOfBirth                string
+	DateOfBirth                 time.Time
+	Address                     string
+	InstagramUsername           string
+	BloodType                   string
+	EmergencyContactName        string
+	EmergencyContactPhoneNumber string
+	MotorbikeName               string
+	MotorbikeBrand              string
+	MotorbikeType               string
+	PlateNumber                 string
+	SelfieLink                  string
+	RiderLink                   string
+	ID                          int64
+}
+
+// An empty photo link keeps the current photo.
+func (q *Queries) UpdateMemberProfile(ctx context.Context, arg UpdateMemberProfileParams) (int64, error) {
+	result, err := q.db.Exec(ctx, updateMemberProfile,
+		arg.Name,
+		arg.PhoneNumber,
+		arg.PlaceOfBirth,
+		arg.DateOfBirth,
+		arg.Address,
+		arg.InstagramUsername,
+		arg.BloodType,
+		arg.EmergencyContactName,
+		arg.EmergencyContactPhoneNumber,
+		arg.MotorbikeName,
+		arg.MotorbikeBrand,
+		arg.MotorbikeType,
+		arg.PlateNumber,
+		arg.SelfieLink,
+		arg.RiderLink,
+		arg.ID,
+	)
 	if err != nil {
 		return 0, err
 	}

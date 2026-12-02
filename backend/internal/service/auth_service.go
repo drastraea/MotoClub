@@ -155,19 +155,22 @@ func (s *AuthService) Refresh(ctx context.Context, refreshToken string) (Refresh
 		return RefreshResult{}, apperr.ErrUnauthorized
 	}
 
-	// A member who has since been deleted or renumbered must sign in again.
-	if _, err := s.members.GetByID(ctx, claims.MemberID); err != nil {
+	// Read the member again: one who has since been deleted or renumbered must
+	// sign in again, and a changed role takes effect here rather than being
+	// carried over from the old token.
+	member, err := s.members.GetByID(ctx, claims.MemberID)
+	if err != nil {
 		if errors.Is(err, apperr.ErrNotFound) {
 			return RefreshResult{}, apperr.ErrUnauthorized
 		}
 		return RefreshResult{}, err
 	}
 
-	access, _, _, err := s.jwt.IssueAccess(claims.MemberID, claims.Role)
+	access, _, _, err := s.jwt.IssueAccess(claims.MemberID, member.Role)
 	if err != nil {
 		return RefreshResult{}, err
 	}
-	newRefresh, _, _, err := s.jwt.IssueRefresh(claims.MemberID, claims.Role)
+	newRefresh, _, _, err := s.jwt.IssueRefresh(claims.MemberID, member.Role)
 	if err != nil {
 		return RefreshResult{}, err
 	}

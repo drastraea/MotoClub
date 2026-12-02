@@ -40,6 +40,8 @@ type Querier interface {
 	UpdateEvent(ctx context.Context, arg UpdateEventParams) (Event, error)
 	UpdateGalleryItem(ctx context.Context, arg UpdateGalleryItemParams) (Gallery, error)
 	UpdateMemberNumber(ctx context.Context, arg UpdateMemberNumberParams) (int64, error)
+	// An empty photo link keeps the current photo.
+	UpdateMemberProfile(ctx context.Context, arg UpdateMemberProfileParams) (int64, error)
 	UpdateMemberRole(ctx context.Context, arg UpdateMemberRoleParams) (Member, error)
 	UpdateMemberStatus(ctx context.Context, arg UpdateMemberStatusParams) (Member, error)
 	UpdateRiderPhoto(ctx context.Context, arg UpdateRiderPhotoParams) (int64, error)

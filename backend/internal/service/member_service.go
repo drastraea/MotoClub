@@ -111,7 +111,22 @@ func (s *MemberService) SetNumber(ctx context.Context, id, number int64) error {
 		return fmt.Errorf("%w: member number must be 1 to %d and not made only of 4s",
 			apperr.ErrValidation, domain.MaxMemberNumber)
 	}
+	member, err := s.members.GetByID(ctx, id)
+	if err != nil {
+		return err
+	}
+	if member.MemberNumber == nil {
+		return fmt.Errorf("%w: only approved members have a member number", apperr.ErrValidation)
+	}
 	return s.members.UpdateNumber(ctx, id, number)
+}
+
+// ProfileInput carries a member's editable details.
+type ProfileInput = repository.UpdateProfileInput
+
+// UpdateProfile replaces a member's editable details.
+func (s *MemberService) UpdateProfile(ctx context.Context, in ProfileInput) error {
+	return s.members.UpdateProfile(ctx, in)
 }
 
 // SetStatus approves or rejects a registration. Approval promotes the member

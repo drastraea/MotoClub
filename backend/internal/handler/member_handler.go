@@ -194,6 +194,107 @@ func (h *MemberHandler) SetNumber(c *gin.Context) {
 	c.Status(http.StatusNoContent)
 }
 
+type updateProfileRequest struct {
+	Name                        string `json:"name"`
+	PhoneNumber                 string `json:"phoneNumber"`
+	PlaceOfBirth                string `json:"placeOfBirth"`
+	DateOfBirth                 string `json:"dateofBirth"`
+	Address                     string `json:"address"`
+	InstagramUsername           string `json:"instagramUsername"`
+	BloodType                   string `json:"bloodType"`
+	EmergencyContactName        string `json:"emergencyContactName"`
+	EmergencyContactPhoneNumber string `json:"emergencyContactPhoneNumber"`
+	MotorbikeName               string `json:"motorbikeName"`
+	MotorbikeBrand              string `json:"motorbikeBrand"`
+	MotorbikeType               string `json:"motorbikeType"`
+	PlateNumber                 string `json:"plateNumber"`
+	// Photo links are sent only when replacing a photo.
+	MotorbikeSelfieLinkPath string `json:"motorbikeSelfieLinkPath"`
+	RiderPhotoLinkPath      string `json:"riderPhotoLinkPath"`
+}
+
+// maxFieldLength bounds every editable text field.
+const maxFieldLength = 500
+
+// UpdateProfile handles PUT /members/{id}/profile.
+func (h *MemberHandler) UpdateProfile(c *gin.Context) {
+	id, ok := parseIDParam(c)
+	if !ok {
+		return
+	}
+	var req updateProfileRequest
+	if !bindJSON(c, &req) {
+		return
+	}
+	fields := []struct {
+		name     string
+		value    *string
+		required bool
+	}{
+		{"name", &req.Name, true},
+		{"phoneNumber", &req.PhoneNumber, true},
+		{"placeOfBirth", &req.PlaceOfBirth, true},
+		{"dateofBirth", &req.DateOfBirth, true},
+		{"address", &req.Address, true},
+		{"instagramUsername", &req.InstagramUsername, false},
+		{"bloodType", &req.BloodType, true},
+		{"emergencyContactName", &req.EmergencyContactName, true},
+		{"emergencyContactPhoneNumber", &req.EmergencyContactPhoneNumber, true},
+		{"motorbikeName", &req.MotorbikeName, true},
+		{"motorbikeBrand", &req.MotorbikeBrand, true},
+		{"motorbikeType", &req.MotorbikeType, true},
+		{"plateNumber", &req.PlateNumber, true},
+		{"motorbikeSelfieLinkPath", &req.MotorbikeSelfieLinkPath, false},
+		{"riderPhotoLinkPath", &req.RiderPhotoLinkPath, false},
+	}
+	for _, f := range fields {
+		*f.value = strings.TrimSpace(*f.value)
+		if f.required && *f.value == "" {
+			httpx.AbortStatus(c, http.StatusBadRequest, f.name+" is required")
+			return
+		}
+		if len(*f.value) > maxFieldLength {
+			httpx.AbortStatus(c, http.StatusBadRequest, f.name+" is too long")
+			return
+		}
+	}
+	dob, err := util.ParseJakartaDate(req.DateOfBirth)
+	if err != nil {
+		httpx.AbortStatus(c, http.StatusBadRequest, "invalid dateofBirth, expected YYYY-MM-DD")
+		return
+	}
+	for _, link := range []string{req.MotorbikeSelfieLinkPath, req.RiderPhotoLinkPath} {
+		if link != "" && !isOwnUpload(link, c.Request.Host) {
+			httpx.AbortStatus(c, http.StatusBadRequest, "photo must be a link returned by /uploads")
+			return
+		}
+	}
+
+	err = h.svc.UpdateProfile(c.Request.Context(), service.ProfileInput{
+		ID:                          id,
+		Name:                        req.Name,
+		PhoneNumber:                 req.PhoneNumber,
+		PlaceOfBirth:                req.PlaceOfBirth,
+		DateOfBirth:                 dob,
+		Address:                     req.Address,
+		InstagramUsername:           req.InstagramUsername,
+		BloodType:                   req.BloodType,
+		EmergencyContactName:        req.EmergencyContactName,
+		EmergencyContactPhoneNumber: req.EmergencyContactPhoneNumber,
+		MotorbikeName:               req.MotorbikeName,
+		MotorbikeBrand:              req.MotorbikeBrand,
+		MotorbikeType:               req.MotorbikeType,
+		PlateNumber:                 strings.ToUpper(req.PlateNumber),
+		MotorbikeSelfieLinkPath:     req.MotorbikeSelfieLinkPath,
+		RiderPhotoLinkPath:          req.RiderPhotoLinkPath,
+	})
+	if err != nil {
+		httpx.Error(c, err)
+		return
+	}
+	c.Status(http.StatusNoContent)
+}
+
 type statusRequest struct {
 	Action  string  `json:"action" binding:"required,oneof=APPROVE REJECT"`
 	Remarks *string `json:"remarks"`

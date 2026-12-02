@@ -65,7 +65,7 @@ func (p Principal) HasRole(roles ...Role) bool {
 // Member is the full member record.
 type Member struct {
 	ID                          int64
-	MemberNumber                int64 // printed on the card; ID is internal
+	MemberNumber                *int64 // printed on the card, nil until approved; ID is internal
 	GoogleSub                   string
 	Email                       string
 	Name                        string

@@ -8,6 +8,8 @@ import (
 	domain "github.com/edberto/motoclub-backend/internal/domain"
 	mock "github.com/stretchr/testify/mock"
 
+	repository "github.com/edberto/motoclub-backend/internal/repository"
+
 	service "github.com/edberto/motoclub-backend/internal/service"
 
 	time "time"
@@ -596,6 +598,53 @@ func (_c *MockMemberServicer_UpdatePhoto_Call) Return(_a0 error) *MockMemberServ
 }
 
 func (_c *MockMemberServicer_UpdatePhoto_Call) RunAndReturn(run func(context.Context, int64, string) error) *MockMemberServicer_UpdatePhoto_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// UpdateProfile provides a mock function with given fields: ctx, in
+func (_m *MockMemberServicer) UpdateProfile(ctx context.Context, in repository.UpdateProfileInput) error {
+	ret := _m.Called(ctx, in)
+
+	if len(ret) == 0 {
+		panic("no return value specified for UpdateProfile")
+	}
+
+	var r0 error
+	if rf, ok := ret.Get(0).(func(context.Context, repository.UpdateProfileInput) error); ok {
+		r0 = rf(ctx, in)
+	} else {
+		r0 = ret.Error(0)
+	}
+
+	return r0
+}
+
+// MockMemberServicer_UpdateProfile_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UpdateProfile'
+type MockMemberServicer_UpdateProfile_Call struct {
+	*mock.Call
+}
+
+// UpdateProfile is a helper method to define mock.On call
+//   - ctx context.Context
+//   - in repository.UpdateProfileInput
+func (_e *MockMemberServicer_Expecter) UpdateProfile(ctx interface{}, in interface{}) *MockMemberServicer_UpdateProfile_Call {
+	return &MockMemberServicer_UpdateProfile_Call{Call: _e.mock.On("UpdateProfile", ctx, in)}
+}
+
+func (_c *MockMemberServicer_UpdateProfile_Call) Run(run func(ctx context.Context, in repository.UpdateProfileInput)) *MockMemberServicer_UpdateProfile_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run(args[0].(context.Context), args[1].(repository.UpdateProfileInput))
+	})
+	return _c
+}
+
+func (_c *MockMemberServicer_UpdateProfile_Call) Return(_a0 error) *MockMemberServicer_UpdateProfile_Call {
+	_c.Call.Return(_a0)
+	return _c
+}
+
+func (_c *MockMemberServicer_UpdateProfile_Call) RunAndReturn(run func(context.Context, repository.UpdateProfileInput) error) *MockMemberServicer_UpdateProfile_Call {
 	_c.Call.Return(run)
 	return _c
 }

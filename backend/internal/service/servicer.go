@@ -29,6 +29,7 @@ type MemberServicer interface {
 	ExtendMembership(ctx context.Context, id int64) error
 	SetExpiry(ctx context.Context, id int64, day time.Time) error
 	SetNumber(ctx context.Context, id, number int64) error
+	UpdateProfile(ctx context.Context, in ProfileInput) error
 	UpdateRole(ctx context.Context, id int64, role domain.Role) error
 	UpdatePhoto(ctx context.Context, id int64, link string) error
 	Delete(ctx context.Context, actor domain.Principal, targetID int64) error

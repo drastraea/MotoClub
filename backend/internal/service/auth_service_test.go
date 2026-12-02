@@ -242,10 +242,26 @@ func refreshClaims(exp time.Time) auth.Claims {
 	return auth.Claims{MemberID: 5, Role: domain.RoleMember, JTI: "old-jti", Type: auth.TokenTypeRefresh, ExpiresAt: exp}
 }
 
+func TestRefresh_UsesCurrentRole(t *testing.T) {
+	exp := time.Now().Add(time.Hour)
+	claims := refreshClaims(exp)
+	claims.Role = domain.RoleAdmin // since demoted to member
+	jwtMgr := authmocks.NewMockJWTManager(t)
+	jwtMgr.On("Parse", "rtok").Return(claims, nil)
+	jwtMgr.On("IssueAccess", int64(5), domain.RoleMember).Return("new-access", "a-jti", time.Now(), nil)
+	jwtMgr.On("IssueRefresh", int64(5), domain.RoleMember).Return("new-refresh", "r-jti", time.Now(), nil)
+	tokens := repomocks.NewMockTokenRepository(t)
+	tokens.On("IsRevoked", mock.Anything, "old-jti").Return(false, nil)
+	tokens.On("Revoke", mock.Anything, "old-jti", int64(5), exp).Return(nil)
+
+	_, err := NewAuthService(memberFound(t), tokens, nil, jwtMgr).Refresh(context.Background(), "rtok")
+	require.NoError(t, err)
+}
+
 // memberFound is a repository in which the refreshing member (id 5) exists.
 func memberFound(t *testing.T) *repomocks.MockMemberRepository {
 	members := repomocks.NewMockMemberRepository(t)
-	members.On("GetByID", mock.Anything, int64(5)).Return(domain.Member{ID: 5}, nil)
+	members.On("GetByID", mock.Anything, int64(5)).Return(domain.Member{ID: 5, Role: domain.RoleMember}, nil)
 	return members
 }
 

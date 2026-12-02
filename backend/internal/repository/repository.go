@@ -32,6 +32,28 @@ type CreateMemberInput struct {
 	RiderPhotoLinkPath          string
 }
 
+// UpdateProfileInput carries the details a member (or an admin) may edit. Email
+// is absent: it is tied to Google sign-in. Empty photo links keep the current
+// photos.
+type UpdateProfileInput struct {
+	ID                          int64
+	Name                        string
+	PhoneNumber                 string
+	PlaceOfBirth                string
+	DateOfBirth                 time.Time
+	Address                     string
+	InstagramUsername           string
+	BloodType                   string
+	EmergencyContactName        string
+	EmergencyContactPhoneNumber string
+	MotorbikeName               string
+	MotorbikeBrand              string
+	MotorbikeType               string
+	PlateNumber                 string
+	MotorbikeSelfieLinkPath     string
+	RiderPhotoLinkPath          string
+}
+
 // UpdateStatusInput carries an approve/reject decision (and the resulting role).
 type UpdateStatusInput struct {
 	ID                  int64
@@ -82,6 +104,7 @@ type MemberRepository interface {
 	UpdateRiderPhoto(ctx context.Context, id int64, link string) error
 	// UpdateNumber returns apperr.ErrConflict when another member has the number.
 	UpdateNumber(ctx context.Context, id, number int64) error
+	UpdateProfile(ctx context.Context, in UpdateProfileInput) error
 	SoftDelete(ctx context.Context, id int64) error
 	CountSuperadmins(ctx context.Context) (int64, error)
 }

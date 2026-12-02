@@ -258,7 +258,28 @@ func TestSetNumber(t *testing.T) {
 	}
 	for _, good := range []int64{1, 14, 40, 4440, domain.MaxMemberNumber} {
 		repo := repomocks.NewMockMemberRepository(t)
+		current := int64(2)
+		repo.On("GetByID", mock.Anything, int64(1)).Return(domain.Member{ID: 1, MemberNumber: &current}, nil)
 		repo.On("UpdateNumber", mock.Anything, int64(1), good).Return(nil)
 		assert.NoError(t, NewMemberService(repo, nil).SetNumber(context.Background(), 1, good), "%d", good)
 	}
+}
+
+func TestSetNumber_NoNumberToChange(t *testing.T) {
+	pending := repomocks.NewMockMemberRepository(t) // nothing may be written
+	pending.On("GetByID", mock.Anything, int64(1)).Return(domain.Member{ID: 1}, nil)
+	err := NewMemberService(pending, nil).SetNumber(context.Background(), 1, 7)
+	assert.ErrorIs(t, err, apperr.ErrValidation)
+
+	gone := repomocks.NewMockMemberRepository(t)
+	gone.On("GetByID", mock.Anything, int64(2)).Return(domain.Member{}, apperr.ErrNotFound)
+	err = NewMemberService(gone, nil).SetNumber(context.Background(), 2, 7)
+	assert.ErrorIs(t, err, apperr.ErrNotFound)
+}
+
+func TestUpdateProfile(t *testing.T) {
+	in := ProfileInput{ID: 1, Name: "Budi"}
+	repo := repomocks.NewMockMemberRepository(t)
+	repo.On("UpdateProfile", mock.Anything, in).Return(nil)
+	assert.NoError(t, NewMemberService(repo, nil).UpdateProfile(context.Background(), in))
 }

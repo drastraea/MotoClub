@@ -142,6 +142,34 @@
           }
         },
         {
+          "name": "Update profile",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/members/{{memberId}}/profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "members",
+                "{{memberId}}",
+                "profile"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Budi Santoso\",\n  \"phoneNumber\": \"08123456789\",\n  \"placeOfBirth\": \"Jakarta\",\n  \"dateofBirth\": \"1990-01-02\",\n  \"address\": \"Jl. Contoh 1\",\n  \"instagramUsername\": \"budi\",\n  \"bloodType\": \"O\",\n  \"emergencyContactName\": \"Sari\",\n  \"emergencyContactPhoneNumber\": \"08129876543\",\n  \"motorbikeName\": \"GS\",\n  \"motorbikeBrand\": \"BMW\",\n  \"motorbikeType\": \"R1250\",\n  \"plateNumber\": \"B 1234 XY\"\n}"
+            },
+            "description": "A member edits their own details; admin/superadmin may edit anyone. Email cannot be changed. motorbikeSelfieLinkPath and riderPhotoLinkPath are optional and replace a photo (must come from POST /uploads). Returns 204."
+          }
+        },
+        {
           "name": "Get profile",
           "request": {
             "method": "GET",

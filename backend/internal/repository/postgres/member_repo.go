@@ -199,12 +199,34 @@ func (r *MemberRepo) UpdateRiderPhoto(ctx context.Context, id int64, link string
 
 // UpdateNumber changes a member's card number.
 func (r *MemberRepo) UpdateNumber(ctx context.Context, id, number int64) error {
-	rows, err := r.q.UpdateMemberNumber(ctx, sqlc.UpdateMemberNumberParams{ID: id, MemberNumber: number})
+	rows, err := r.q.UpdateMemberNumber(ctx, sqlc.UpdateMemberNumberParams{ID: id, MemberNumber: &number})
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) && pgErr.Code == "23505" { // unique_violation
 		return fmt.Errorf("%w: member number already in use", apperr.ErrConflict)
 	}
 	return affected(rows, err)
+}
+
+// UpdateProfile replaces a member's editable details.
+func (r *MemberRepo) UpdateProfile(ctx context.Context, in repository.UpdateProfileInput) error {
+	return affected(r.q.UpdateMemberProfile(ctx, sqlc.UpdateMemberProfileParams{
+		ID:                          in.ID,
+		Name:                        in.Name,
+		PhoneNumber:                 in.PhoneNumber,
+		PlaceOfBirth:                in.PlaceOfBirth,
+		DateOfBirth:                 in.DateOfBirth,
+		Address:                     in.Address,
+		InstagramUsername:           in.InstagramUsername,
+		BloodType:                   in.BloodType,
+		EmergencyContactName:        in.EmergencyContactName,
+		EmergencyContactPhoneNumber: in.EmergencyContactPhoneNumber,
+		MotorbikeName:               in.MotorbikeName,
+		MotorbikeBrand:              in.MotorbikeBrand,
+		MotorbikeType:               in.MotorbikeType,
+		PlateNumber:                 in.PlateNumber,
+		SelfieLink:                  in.MotorbikeSelfieLinkPath,
+		RiderLink:                   in.RiderPhotoLinkPath,
+	}))
 }
 
 // SoftDelete soft-deletes a member.

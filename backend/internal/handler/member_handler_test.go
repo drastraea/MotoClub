@@ -1,7 +1,9 @@
 package handler
 
 import (
+	"encoding/json"
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -316,4 +318,52 @@ func TestSetNumber(t *testing.T) {
 	svc = svcmocks.NewMockMemberServicer(t)
 	svc.On("SetNumber", mock.Anything, int64(1), int64(120)).Return(apperr.ErrConflict)
 	assert.Equal(t, http.StatusConflict, call(svc, "1", body))
+}
+
+func TestUpdateProfile(t *testing.T) {
+	valid := func() map[string]string {
+		return map[string]string{
+			"name": " Budi ", "phoneNumber": "0800", "placeOfBirth": "Jakarta", "dateofBirth": "1990-01-02",
+			"address": "Jl. A", "bloodType": "O", "emergencyContactName": "Sari",
+			"emergencyContactPhoneNumber": "0801", "motorbikeName": "GS", "motorbikeBrand": "BMW",
+			"motorbikeType": "1250", "plateNumber": "b 1 xy",
+		}
+	}
+	call := func(svc *svcmocks.MockMemberServicer, id string, fields map[string]string) int {
+		body, _ := json.Marshal(fields)
+		c, _ := ctxJSON(http.MethodPut, "/members/"+id+"/profile", string(body))
+		setParam(c, "id", id)
+		NewMemberHandler(svc).UpdateProfile(c)
+		return c.Writer.Status()
+	}
+	rejected := func(name, key, value string) {
+		f := valid()
+		f[key] = value
+		assert.Equal(t, http.StatusBadRequest, call(svcmocks.NewMockMemberServicer(t), "1", f), name)
+	}
+
+	assert.Equal(t, http.StatusBadRequest, call(svcmocks.NewMockMemberServicer(t), "x", valid()))
+	rejected("blank name", "name", "   ")
+	rejected("missing plate", "plateNumber", "")
+	rejected("too long", "address", strings.Repeat("a", 501))
+	rejected("bad date", "dateofBirth", "02-01-1990")
+	rejected("foreign selfie", "motorbikeSelfieLinkPath", "http://evil.test/uploads/a.jpg")
+	rejected("script photo", "riderPhotoLinkPath", "javascript:alert(1)")
+
+	svc := svcmocks.NewMockMemberServicer(t)
+	svc.On("UpdateProfile", mock.Anything, mock.MatchedBy(func(in service.ProfileInput) bool {
+		return in.ID == 1 && in.Name == "Budi" && in.PlateNumber == "B 1 XY" &&
+			in.DateOfBirth.Day() == 2 && in.RiderPhotoLinkPath == ""
+	})).Return(nil)
+	assert.Equal(t, http.StatusNoContent, call(svc, "1", valid()))
+
+	svc = svcmocks.NewMockMemberServicer(t)
+	svc.On("UpdateProfile", mock.Anything, mock.Anything).Return(apperr.ErrNotFound)
+	assert.Equal(t, http.StatusNotFound, call(svc, "1", valid()))
+}
+
+func TestMemberNumberRendering(t *testing.T) {
+	n := int64(7)
+	assert.Equal(t, "7", memberNumber(&n))
+	assert.Equal(t, "", memberNumber(nil))
 }

@@ -69,6 +69,26 @@ UPDATE members
 SET member_number = $2
 WHERE id = $1 AND deleted_at IS NULL;
 
+-- name: UpdateMemberProfile :execrows
+-- An empty photo link keeps the current photo.
+UPDATE members
+SET name = sqlc.arg('name'),
+    phone_number = sqlc.arg('phone_number'),
+    place_of_birth = sqlc.arg('place_of_birth'),
+    date_of_birth = sqlc.arg('date_of_birth'),
+    address = sqlc.arg('address'),
+    instagram_username = sqlc.arg('instagram_username'),
+    blood_type = sqlc.arg('blood_type'),
+    emergency_contact_name = sqlc.arg('emergency_contact_name'),
+    emergency_contact_phone_number = sqlc.arg('emergency_contact_phone_number'),
+    motorbike_name = sqlc.arg('motorbike_name'),
+    motorbike_brand = sqlc.arg('motorbike_brand'),
+    motorbike_type = sqlc.arg('motorbike_type'),
+    plate_number = sqlc.arg('plate_number'),
+    motorbike_selfie_link_path = COALESCE(NULLIF(sqlc.arg('selfie_link')::text, ''), motorbike_selfie_link_path),
+    rider_photo_link_path = COALESCE(NULLIF(sqlc.arg('rider_link')::text, ''), rider_photo_link_path)
+WHERE id = sqlc.arg('id') AND deleted_at IS NULL;
+
 -- name: UpdateMemberRole :one
 UPDATE members
 SET role = $2
