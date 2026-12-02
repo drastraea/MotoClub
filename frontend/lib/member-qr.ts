@@ -25,5 +25,6 @@ export function parseMemberNumber(text: string): string | null {
 /** The club never issues a number made only of 4s. */
 export const isAllFours = (memberNumber: string) => /^4+$/.test(memberNumber);
 
-/** How a member number is shown on cards and lists: "00012". */
-export const formatMemberNumber = (memberNumber: string) => memberNumber.padStart(5, "0");
+/** How a member number is shown: "00012", or "—" before one is assigned. */
+export const formatMemberNumber = (memberNumber: string) =>
+  memberNumber ? memberNumber.padStart(5, "0") : "—";

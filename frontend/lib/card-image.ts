@@ -161,7 +161,7 @@ export async function downloadCardImage(input: CardImageInput): Promise<void> {
   const href = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = href;
-  a.download = `brosqi-member-card-${input.memberNumber}.png`;
+  a.download = `brosqi-member-card-${input.memberNumber || "pending"}.png`;
   document.body.appendChild(a);
   a.click();
   a.remove();

@@ -3,7 +3,14 @@
 // automatically; the base URL comes from config (env-driven).
 
 import { config } from "@/lib/config";
-import { clearSession, getSession, getToken, setSession, type Role } from "@/lib/session";
+import {
+  clearSession,
+  decodeJwtPayload,
+  getSession,
+  getToken,
+  setSession,
+  type Role,
+} from "@/lib/session";
 import type { SiteContent } from "@/lib/site-content";
 
 export class ApiError extends Error {
@@ -43,7 +50,9 @@ async function refreshAccessToken(): Promise<string | null> {
         });
         const current = getSession();
         if (!current) return null;
-        setSession({ ...current, token: res.token, refreshToken: res.refresh_token });
+        // The new token carries the member's current role.
+        const role = decodeJwtPayload<{ role: Role }>(res.token)?.role ?? current.role;
+        setSession({ ...current, role, token: res.token, refreshToken: res.refresh_token });
         return res.token;
       } catch {
         clearSession(); // refresh token invalid/expired/revoked — force re-login
@@ -146,6 +155,27 @@ export type Profile = {
   created_at: string;
   approved_at: string | null;
 };
+/** The details a member or admin may edit; email is tied to Google sign-in. */
+export type ProfileUpdate = Pick<
+  Profile,
+  | "name"
+  | "phoneNumber"
+  | "placeOfBirth"
+  | "dateofBirth"
+  | "address"
+  | "instagramUsername"
+  | "bloodType"
+  | "emergencyContactName"
+  | "emergencyContactPhoneNumber"
+  | "motorbikeName"
+  | "motorbikeBrand"
+  | "motorbikeType"
+  | "plateNumber"
+> & {
+  /** Sent only to replace a photo. */
+  motorbikeSelfieLinkPath?: string;
+  riderPhotoLinkPath?: string;
+};
 export type Registration = {
   member_id: string;
   name: string;
@@ -244,6 +274,9 @@ export const api = {
 
   // ---- profile ----
   getProfile: (memberId: string) => apiFetch<Profile>(`/members/${memberId}/profile`),
+
+  updateProfile: (memberId: string, body: ProfileUpdate) =>
+    apiFetch<void>(`/members/${memberId}/profile`, { method: "PUT", body }),
 
   updatePhoto: (memberId: string, riderPhotoLinkPath: string) =>
     apiFetch<void>(`/members/${memberId}/photo`, { method: "PUT", body: { riderPhotoLinkPath } }),

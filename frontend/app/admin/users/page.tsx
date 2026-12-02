@@ -208,7 +208,7 @@ export default function AdminUsersPage() {
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium">{u.email}</span>
                     <span className="block truncate text-xs text-muted-foreground tabular-nums">
-                      ID {formatMemberNumber(u.member_number)} ·{" "}
+                      {u.member_number ? `ID ${formatMemberNumber(u.member_number)}` : "No number yet"} ·{" "}
                       {u.membership_expires_at
                         ? `Expires ${formatDate(u.membership_expires_at)}`
                         : `Joined ${formatDate(u.registration_date)}`}
@@ -303,7 +303,7 @@ function TableRow({ user, onRole, onRemove, onMembership }: { user: MemberRow } 
           <span className="min-w-0">
             <span className="block truncate font-medium">{user.email}</span>
             <span className="block text-xs text-muted-foreground tabular-nums">
-              ID {formatMemberNumber(user.member_number)}
+              {user.member_number ? `ID ${formatMemberNumber(user.member_number)}` : "No number yet"}
             </span>
           </span>
         </div>

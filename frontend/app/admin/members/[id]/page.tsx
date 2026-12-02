@@ -3,7 +3,7 @@
 import { useCallback, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, Check, X, CalendarPlus, Pencil } from "lucide-react";
+import { ArrowLeft, Check, X, CalendarPlus, Pencil, UserPen } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -74,10 +74,10 @@ export default function MemberDetailPage() {
             <p className="text-sm text-muted-foreground">
               Member number{" "}
               <span className="font-semibold text-foreground tabular-nums">
-                {formatMemberNumber(profile.memberNumber)}
+                {profile.memberNumber ? formatMemberNumber(profile.memberNumber) : "given on approval"}
               </span>
             </p>
-            {user?.role === "superadmin" && (
+            {user?.role === "superadmin" && profile.memberNumber && (
               <Button
                 size="sm"
                 variant="outline"
@@ -89,6 +89,18 @@ export default function MemberDetailPage() {
                 Edit number
               </Button>
             )}
+          </div>
+
+          <div className="mt-3">
+            <Button
+              size="sm"
+              variant="outline"
+              nativeButton={false}
+              render={<Link href={`/admin/members/${id}/edit`} />}
+            >
+              <UserPen className="size-4" />
+              Edit member data
+            </Button>
           </div>
 
           <ProfileDetails profile={profile} memberId={id} />

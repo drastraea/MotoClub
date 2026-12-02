@@ -1,12 +1,13 @@
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { ImageDropzone } from "@/components/shared/ImageDropzone";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -21,18 +22,18 @@ import {
 import { api, type Profile } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
 import { useApiData } from "@/hooks/useApiData";
+import { getSession, setSession } from "@/lib/session";
 
 const bloodTypes = ["A", "B", "AB", "O"] as const;
 
 const editProfileSchema = z.object({
   name: z.string().min(2, "Name is too short"),
-  email: z.email("Enter a valid email"),
   phoneNumber: z.string().min(8, "Enter a valid phone number"),
   placeOfBirth: z.string().min(2, "Required"),
   dateOfBirth: z.string().min(1, "Required"),
   address: z.string().min(5, "Required"),
   instagramUsername: z.string().optional(),
-  bloodType: z.enum(bloodTypes),
+  bloodType: z.string().min(1, "Required"),
   emergencyContactName: z.string().min(2, "Required"),
   emergencyContactPhoneNumber: z.string().min(8, "Enter a valid phone number"),
   motorbikeName: z.string().min(2, "Required"),
@@ -46,15 +47,12 @@ type EditProfileValues = z.infer<typeof editProfileSchema>;
 function toDefaults(p: Profile): EditProfileValues {
   return {
     name: p.name,
-    email: p.email,
     phoneNumber: p.phoneNumber,
     placeOfBirth: p.placeOfBirth,
     dateOfBirth: p.dateofBirth,
     address: p.address,
     instagramUsername: p.instagramUsername,
-    bloodType: (bloodTypes as readonly string[]).includes(p.bloodType)
-      ? (p.bloodType as EditProfileValues["bloodType"])
-      : "O",
+    bloodType: p.bloodType,
     emergencyContactName: p.emergencyContactName,
     emergencyContactPhoneNumber: p.emergencyContactPhoneNumber,
     motorbikeName: p.motorbikeName,
@@ -64,9 +62,16 @@ function toDefaults(p: Profile): EditProfileValues {
   };
 }
 
-export function EditProfileForm() {
+// Edits the signed-in member's own details, or (for admins) those of `memberId`.
+export function EditProfileForm({
+  memberId: target,
+  backHref = "/dashboard/profile",
+}: {
+  memberId?: string;
+  backHref?: string;
+}) {
   const { user } = useAuth();
-  const memberId = user?.id;
+  const memberId = target ?? user?.id;
 
   const { data: profile, loading, error } = useApiData(
     useCallback(() => {
@@ -77,13 +82,28 @@ export function EditProfileForm() {
   );
 
   if (loading) return <p className="text-sm text-muted-foreground">Loading…</p>;
-  if (error || !profile) return <p className="text-sm text-destructive">{error ?? "Profile not found."}</p>;
+  if (error || !profile || !memberId) {
+    return <p className="text-sm text-destructive">{error ?? "Profile not found."}</p>;
+  }
 
-  return <InnerForm defaults={toDefaults(profile)} />;
+  return <InnerForm memberId={memberId} profile={profile} backHref={backHref} />;
 }
 
-function InnerForm({ defaults }: { defaults: EditProfileValues }) {
+function InnerForm({
+  memberId,
+  profile,
+  backHref,
+}: {
+  memberId: string;
+  profile: Profile;
+  backHref: string;
+}) {
   const router = useRouter();
+  const defaults = toDefaults(profile);
+  const [selfie, setSelfie] = useState(profile.motorbikeSelfieLinkPath);
+  const [rider, setRider] = useState(profile.riderPhotoLinkPath);
+  // Keeps a blood type saved earlier selectable even if it is not in the list.
+  const bloodOptions: string[] = [...new Set([...bloodTypes, profile.bloodType].filter(Boolean))];
   const {
     register,
     handleSubmit,
@@ -94,13 +114,25 @@ function InnerForm({ defaults }: { defaults: EditProfileValues }) {
     defaultValues: defaults,
   });
 
-  // NOTE: the backend has no self-service profile-update endpoint yet (only the
-  // superadmin role update). This submit is a client-side stub until one exists.
-  const onSubmit = async (values: EditProfileValues) => {
-    await new Promise((resolve) => setTimeout(resolve, 300));
-    console.log("Profile updated (not persisted — no backend endpoint yet)", values);
-    toast.info("Saving profiles isn't supported by the backend yet.");
-    router.push("/dashboard/profile");
+  const onSubmit = async ({ dateOfBirth, instagramUsername, plateNumber, ...values }: EditProfileValues) => {
+    try {
+      await api.updateProfile(memberId, {
+        ...values,
+        dateofBirth: dateOfBirth,
+        instagramUsername: instagramUsername ?? "",
+        plateNumber: plateNumber.trim().toUpperCase(),
+        motorbikeSelfieLinkPath: selfie !== profile.motorbikeSelfieLinkPath ? selfie : undefined,
+        riderPhotoLinkPath: rider !== profile.riderPhotoLinkPath ? rider : undefined,
+      });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Save failed");
+      return;
+    }
+    // The header shows the signed-in name.
+    const session = getSession();
+    if (session?.id === memberId) setSession({ ...session, name: values.name.trim() });
+    toast.success("Saved");
+    router.push(backHref);
   };
 
   return (
@@ -119,8 +151,8 @@ function InnerForm({ defaults }: { defaults: EditProfileValues }) {
 
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="email">Email</Label>
-              <Input id="email" type="email" aria-invalid={!!errors.email} {...register("email")} />
-              {errors.email && <p className="text-sm text-destructive">{errors.email.message}</p>}
+              <Input id="email" type="email" value={profile.email} disabled readOnly />
+              <p className="text-xs text-muted-foreground">Tied to Google sign-in, so it can&apos;t be changed.</p>
             </div>
 
             <div className="flex flex-col gap-1.5">
@@ -150,13 +182,13 @@ function InnerForm({ defaults }: { defaults: EditProfileValues }) {
               <Label htmlFor="bloodType">Blood Type</Label>
               <Select
                 defaultValue={defaults.bloodType}
-                onValueChange={(v) => setValue("bloodType", v as EditProfileValues["bloodType"])}
+                onValueChange={(v) => v && setValue("bloodType", v)}
               >
                 <SelectTrigger id="bloodType" className="w-full" aria-invalid={!!errors.bloodType}>
                   <SelectValue placeholder="Select blood type" />
                 </SelectTrigger>
                 <SelectContent>
-                  {bloodTypes.map((type) => (
+                  {bloodOptions.map((type) => (
                     <SelectItem key={type} value={type}>
                       {type}
                     </SelectItem>
@@ -244,11 +276,30 @@ function InnerForm({ defaults }: { defaults: EditProfileValues }) {
         </CardContent>
       </Card>
 
-      <div className="sticky bottom-4 flex gap-3 sm:static">
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-xs tracking-widest uppercase">Photos</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="flex flex-col gap-1.5">
+              <Label>Motorbike Selfie</Label>
+              {/* Removing a new pick goes back to the saved photo. */}
+              <ImageDropzone value={selfie} onChange={(url) => setSelfie(url || profile.motorbikeSelfieLinkPath)} />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label>Rider Closeup Photo</Label>
+              <ImageDropzone value={rider} onChange={(url) => setRider(url || profile.riderPhotoLinkPath)} />
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <div className="sticky bottom-24 z-10 flex gap-3 rounded-xl bg-background/90 p-2 backdrop-blur lg:static lg:bg-transparent lg:p-0">
         <Button type="submit" disabled={isSubmitting}>
           {isSubmitting ? "Saving..." : "Save Changes"}
         </Button>
-        <Button type="button" variant="outline" onClick={() => router.push("/dashboard/profile")}>
+        <Button type="button" variant="outline" onClick={() => router.push(backHref)}>
           Cancel
         </Button>
       </div>
