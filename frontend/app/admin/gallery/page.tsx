@@ -71,7 +71,7 @@ export default function AdminGalleryPage() {
     <div className="flex flex-col gap-6">
       <DashHeader
         title="Gallery"
-        description="Photos for the landing-page gallery. New uploads stay private until you make them public."
+        description="Photos for the landing-page gallery. New uploads stay private until you publish them."
       />
 
       <div
@@ -110,26 +110,24 @@ export default function AdminGalleryPage() {
 
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
         {images?.map((img) => (
-          <div key={img.id} className="group relative overflow-hidden rounded-xl ring-1 ring-border">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={img.link}
-              alt="Gallery item"
-              className="aspect-square w-full object-cover"
-            />
-            {img.is_public && (
-              <Badge variant="secondary" className="absolute top-2 left-2">
-                Public
+          <div key={img.id} className="overflow-hidden rounded-xl bg-card ring-1 ring-border">
+            <div className="relative">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={img.link} alt="Gallery item" className="aspect-square w-full object-cover" />
+              <Badge variant={img.is_public ? "default" : "secondary"} className="absolute top-2 left-2">
+                {img.is_public ? "Public" : "Private"}
               </Badge>
-            )}
-            <div className="absolute top-2 right-2 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+            </div>
+            {/* Always shown: phones have no hover. */}
+            <div className="flex gap-2 p-2">
               <Button
-                size="icon-sm"
-                variant="secondary"
+                size="sm"
+                variant={img.is_public ? "outline" : "default"}
+                className="flex-1"
                 onClick={() => togglePublic(img.id, !img.is_public)}
-                aria-label={img.is_public ? "Make private" : "Make public"}
               >
                 {img.is_public ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                {img.is_public ? "Hide" : "Publish"}
               </Button>
               <Button
                 size="icon-sm"
