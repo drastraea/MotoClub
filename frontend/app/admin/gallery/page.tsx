@@ -6,6 +6,8 @@ import { Eye, EyeOff, Images, Trash2, UploadCloud } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { DashHeader } from "@/components/dashboard/DashHeader";
 import { api } from "@/lib/api";
 import { useApiData } from "@/hooks/useApiData";
@@ -18,9 +20,10 @@ export default function AdminGalleryPage() {
     []
   );
   const [uploading, setUploading] = useState(false);
+  const [publish, setPublish] = useState(true);
 
   // Each dropped file is uploaded (POST /uploads) and then registered as a
-  // gallery item (POST /gallery { link }). New items are private until toggled.
+  // gallery item (POST /gallery { link }), public or private as chosen above.
   const onDrop = useCallback(
     async (accepted: File[]) => {
       if (accepted.length === 0) return;
@@ -28,9 +31,9 @@ export default function AdminGalleryPage() {
       try {
         for (const file of accepted) {
           const link = await uploadImage(file);
-          await api.createGalleryItem(link, false);
+          await api.createGalleryItem(link, publish);
         }
-        toast.success(`${accepted.length} image(s) added`);
+        toast.success(`${accepted.length} image(s) added as ${publish ? "public" : "private"}`);
         await reload();
       } catch (err) {
         toast.error(err instanceof Error ? err.message : "Upload failed");
@@ -38,7 +41,7 @@ export default function AdminGalleryPage() {
         setUploading(false);
       }
     },
-    [reload]
+    [reload, publish]
   );
 
   const togglePublic = async (id: string, isPublic: boolean) => {
@@ -71,8 +74,18 @@ export default function AdminGalleryPage() {
     <div className="flex flex-col gap-6">
       <DashHeader
         title="Gallery"
-        description="Photos for the landing-page gallery. New uploads stay private until you publish them."
+        description="Photos for the landing-page gallery. Only public ones are shown."
       />
+
+      <div className="flex items-center justify-between gap-4 rounded-xl bg-card p-4 ring-1 ring-border">
+        <div>
+          <Label htmlFor="publish">Upload as public</Label>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {publish ? "New photos appear on the home page right away." : "New photos stay private until you publish them."}
+          </p>
+        </div>
+        <Switch id="publish" checked={publish} disabled={uploading} onCheckedChange={setPublish} />
+      </div>
 
       <div
         {...getRootProps()}
