@@ -16,6 +16,9 @@ import (
 // NewRouter builds the full route table with its middleware chain.
 func NewRouter(h *handler.Handlers, jwtMgr auth.JWTManager, revocations middleware.RevocationChecker, logger *slog.Logger, allowedOrigins []string, uploadDir string) *gin.Engine {
 	r := gin.New()
+	if err := middleware.TrustLocalProxies(r); err != nil {
+		panic(err) // the list is fixed, so this is a programming error
+	}
 	r.Use(middleware.RequestLogger(logger), gin.Recovery(), middleware.CORS(allowedOrigins))
 	r.HandleMethodNotAllowed = true
 

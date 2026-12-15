@@ -7,7 +7,8 @@ services:
       POSTGRES_PASSWORD: motoclub
       POSTGRES_DB: motoclub
     ports:
-      - "5432:5432"
+      # This host only: the password above must never be reachable from outside.
+      - "127.0.0.1:5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -43,7 +44,8 @@ services:
       FRONTEND_ORIGIN: "${FRONTEND_ORIGIN:-}"
       LOG_LEVEL: "${LOG_LEVEL:-}"
     ports:
-      - "8080:8080"
+      # This host only: the public reaches the API through the reverse proxy (HTTPS).
+      - "127.0.0.1:8080:8080"
     volumes:
       - uploads:/data/uploads
     depends_on:

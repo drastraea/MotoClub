@@ -130,7 +130,8 @@ func (s *MemberService) UpdateProfile(ctx context.Context, in ProfileInput) erro
 }
 
 // SetStatus approves or rejects a registration. Approval promotes the member
-// from visitor to member; rejection leaves them as a visitor.
+// from visitor to member; rejection leaves them as a visitor. An admin or
+// superadmin keeps their role when approved and cannot be rejected.
 func (s *MemberService) SetStatus(ctx context.Context, id int64, action StatusAction, remarks *string) error {
 	in := repository.UpdateStatusInput{ID: id, Remarks: remarks}
 	switch action {
@@ -147,7 +148,17 @@ func (s *MemberService) SetStatus(ctx context.Context, id int64, action StatusAc
 	default:
 		return apperr.ErrValidation
 	}
-	_, err := s.members.UpdateStatus(ctx, in)
+	target, err := s.members.GetByID(ctx, id)
+	if err != nil {
+		return err
+	}
+	if target.Role == domain.RoleAdmin || target.Role == domain.RoleSuperadmin {
+		if action == ActionReject {
+			return apperr.ErrForbidden
+		}
+		in.Role = target.Role
+	}
+	_, err = s.members.UpdateStatus(ctx, in)
 	return err
 }
 

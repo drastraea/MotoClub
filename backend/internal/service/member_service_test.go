@@ -123,6 +123,7 @@ func TestSetStatus_Approve(t *testing.T) {
 	clock := utilmocks.NewMockClock(t)
 	clock.On("Now").Return(now)
 	members := repomocks.NewMockMemberRepository(t)
+	members.On("GetByID", mock.Anything, int64(1)).Return(domain.Member{ID: 1, Role: domain.RoleVisitor}, nil)
 	members.On("UpdateStatus", mock.Anything, mock.MatchedBy(func(in repository.UpdateStatusInput) bool {
 		return in.ID == 1 && in.Status == domain.StatusApproved && in.ApprovedAt != nil &&
 			in.ApprovedAt.Equal(now) && in.Role == domain.RoleMember &&
@@ -135,6 +136,7 @@ func TestSetStatus_Approve(t *testing.T) {
 
 func TestSetStatus_Reject(t *testing.T) {
 	members := repomocks.NewMockMemberRepository(t)
+	members.On("GetByID", mock.Anything, int64(1)).Return(domain.Member{ID: 1, Role: domain.RoleVisitor}, nil)
 	remarks := "no"
 	members.On("UpdateStatus", mock.Anything, mock.MatchedBy(func(in repository.UpdateStatusInput) bool {
 		return in.Status == domain.StatusRejected && in.ApprovedAt == nil &&
@@ -153,9 +155,33 @@ func TestSetStatus_InvalidAction(t *testing.T) {
 
 func TestSetStatus_RepoError(t *testing.T) {
 	members := repomocks.NewMockMemberRepository(t)
+	members.On("GetByID", mock.Anything, int64(1)).Return(domain.Member{ID: 1, Role: domain.RoleVisitor}, nil)
 	members.On("UpdateStatus", mock.Anything, mock.Anything).Return(domain.Member{}, errBoom)
 	s := NewMemberService(members, utilmocks.NewMockClock(t))
 	assert.ErrorIs(t, s.SetStatus(context.Background(), 1, ActionReject, nil), errBoom)
+}
+
+func TestSetStatus_KeepsAdminRoles(t *testing.T) {
+	for _, role := range []domain.Role{domain.RoleAdmin, domain.RoleSuperadmin} {
+		clock := utilmocks.NewMockClock(t)
+		clock.On("Now").Return(time.Date(2026, 7, 2, 0, 0, 0, 0, time.UTC))
+		members := repomocks.NewMockMemberRepository(t)
+		members.On("GetByID", mock.Anything, int64(1)).Return(domain.Member{ID: 1, Role: role}, nil)
+		members.On("UpdateStatus", mock.Anything, mock.MatchedBy(func(in repository.UpdateStatusInput) bool {
+			return in.Status == domain.StatusApproved && in.Role == role
+		})).Return(domain.Member{}, nil).Once()
+		s := NewMemberService(members, clock)
+
+		assert.NoError(t, s.SetStatus(context.Background(), 1, ActionApprove, nil), role)
+		assert.ErrorIs(t, s.SetStatus(context.Background(), 1, ActionReject, nil), apperr.ErrForbidden, role)
+	}
+}
+
+func TestSetStatus_MemberNotFound(t *testing.T) {
+	members := repomocks.NewMockMemberRepository(t)
+	members.On("GetByID", mock.Anything, int64(1)).Return(domain.Member{}, apperr.ErrNotFound)
+	s := NewMemberService(members, utilmocks.NewMockClock(t))
+	assert.ErrorIs(t, s.SetStatus(context.Background(), 1, ActionReject, nil), apperr.ErrNotFound)
 }
 
 func TestUpdateRole(t *testing.T) {
